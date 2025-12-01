@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTextEdit,
                              QLineEdit, QPushButton, QLabel, QScrollArea,
                              QFrame, QSizePolicy)
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QTextCursor, QFont, QColor, QPalette, QTextCharFormat, QPainter
+from PySide6.QtGui import QTextCursor, QFont, QColor, QPalette, QTextCharFormat, QPainter, QMouseEvent
 
 
 class TerminalOutput(QTextEdit):
@@ -100,15 +100,29 @@ class TerminalOutput(QTextEdit):
 
     def keyPressEvent(self, event):
         """处理键盘事件"""
-        if not self.is_at_end:
-            # 如果不在末尾，移动光标到末尾
-            self.moveCursor(QTextCursor.End)
-            self.is_at_end = True
-            self.current_input = ""
+        cursor = self.textCursor()
+        text = self.toPlainText()
+
+        # 检查是否有文本选中
+        if cursor.hasSelection():
+            # 如果有选中文本，允许正常的编辑行为
+            super().keyPressEvent(event)
+            self._update_cursor_state()
             return
 
-        cursor = self.textCursor()
+        # 检查是否在最后一行
+        if '\n' in text:
+            last_newline_pos = text.rfind('\n')
+            current_pos = cursor.position()
+            if current_pos <= last_newline_pos:
+                # 如果不在最后一行，移动光标到末尾
+                self.moveCursor(QTextCursor.End)
+                self.is_at_end = True
+                self.current_input = ""
+                return
+
         cursor.movePosition(QTextCursor.End)
+        self._update_cursor_state()
 
         if event.key() == Qt.Key_Return or event.key() == Qt.Key_Enter:
             # 处理回车键
@@ -154,7 +168,11 @@ class TerminalOutput(QTextEdit):
         elif event.key() == Qt.Key_Left:
             # 处理左箭头，不能越过提示符
             cursor = self.textCursor()
-            if cursor.position() > len(self.toPlainText()) - len(self.current_input):
+            text = self.toPlainText()
+            current_line_pos = text.rfind('\n') + 1 if '\n' in text else 0
+            prompt_end_pos = current_line_pos + len(self.prompt_marker)
+
+            if cursor.position() > prompt_end_pos:
                 super().keyPressEvent(event)
             else:
                 event.accept()
@@ -162,9 +180,11 @@ class TerminalOutput(QTextEdit):
         elif event.key() == Qt.Key_Backspace:
             # 处理退格键
             cursor = self.textCursor()
-            pos = cursor.position()
-            prompt_pos = len(self.toPlainText()) - len(self.current_input)
-            if pos > prompt_pos:
+            text = self.toPlainText()
+            current_line_pos = text.rfind('\n') + 1 if '\n' in text else 0
+            prompt_end_pos = current_line_pos + len(self.prompt_marker)
+
+            if cursor.position() > prompt_end_pos:
                 super().keyPressEvent(event)
             else:
                 event.accept()
@@ -172,9 +192,11 @@ class TerminalOutput(QTextEdit):
         elif event.key() == Qt.Key_Delete:
             # 处理删除键
             cursor = self.textCursor()
-            pos = cursor.position()
-            prompt_pos = len(self.toPlainText()) - len(self.current_input)
-            if pos > prompt_pos:
+            text = self.toPlainText()
+            current_line_pos = text.rfind('\n') + 1 if '\n' in text else 0
+            prompt_end_pos = current_line_pos + len(self.prompt_marker)
+
+            if cursor.position() >= prompt_end_pos:
                 super().keyPressEvent(event)
             else:
                 event.accept()
@@ -182,8 +204,10 @@ class TerminalOutput(QTextEdit):
         elif event.key() == Qt.Key_Home:
             # Home键移动到提示符后
             cursor = self.textCursor()
-            prompt_pos = len(self.toPlainText()) - len(self.current_input)
-            cursor.setPosition(prompt_pos)
+            text = self.toPlainText()
+            current_line_pos = text.rfind('\n') + 1 if '\n' in text else 0
+            prompt_end_pos = current_line_pos + len(self.prompt_marker)
+            cursor.setPosition(prompt_end_pos)
             self.setTextCursor(cursor)
             event.accept()
 
@@ -201,15 +225,8 @@ class TerminalOutput(QTextEdit):
         else:
             # 普通按键
             super().keyPressEvent(event)
-            # 更新当前输入
-            cursor.movePosition(QTextCursor.End)
-            text = self.toPlainText()
-            if text.rfind('\n') != -1:
-                last_line = text.split('\n')[-1]
-                if last_line.startswith(self.prompt_marker):
-                    self.current_input = last_line[len(self.prompt_marker):]
-                else:
-                    self.current_input = last_line
+            # 更新光标和输入状态
+            self._update_cursor_state()
 
     def _replace_current_input(self, new_input: str):
         """替换当前输入"""
@@ -236,6 +253,62 @@ class TerminalOutput(QTextEdit):
             self._replace_current_input("pwd")
         elif self.current_input.startswith("echo"):
             self._replace_current_input("echo ")
+
+    def _update_cursor_state(self):
+        """更新光标状态和当前输入"""
+        cursor = self.textCursor()
+        text = self.toPlainText()
+
+        # 更新是否在末尾的状态
+        self.is_at_end = cursor.position() >= len(text)
+
+        # 更新当前输入内容
+        if text.rfind('\n') != -1:
+            last_line = text.split('\n')[-1]
+            if self.prompt_marker in last_line:
+                prompt_pos = last_line.find(self.prompt_marker) + len(self.prompt_marker)
+                self.current_input = last_line[prompt_pos:]
+            else:
+                self.current_input = last_line
+        else:
+            if self.prompt_marker in text:
+                prompt_pos = text.find(self.prompt_marker) + len(self.prompt_marker)
+                self.current_input = text[prompt_pos:]
+            else:
+                self.current_input = text
+
+    def mousePressEvent(self, event: QMouseEvent):
+        """处理鼠标按下事件"""
+        # 允许文字选择
+        super().mousePressEvent(event)
+        self._update_cursor_state()
+
+    def mouseReleaseEvent(self, event: QMouseEvent):
+        """处理鼠标释放事件"""
+        # 允许文字选择
+        super().mouseReleaseEvent(event)
+        self._update_cursor_state()
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent):
+        """处理鼠标双击事件"""
+        # 允许文字选择
+        super().mouseDoubleClickEvent(event)
+        self._update_cursor_state()
+
+    def mouseMoveEvent(self, event: QMouseEvent):
+        """处理鼠标移动事件"""
+        # 允许文字选择
+        super().mouseMoveEvent(event)
+
+    def focusInEvent(self, event):
+        """处理焦点进入事件"""
+        super().focusInEvent(event)
+        self._update_cursor_state()
+
+    def focusOutEvent(self, event):
+        """处理焦点离开事件"""
+        super().focusOutEvent(event)
+        self._update_cursor_state()
 
     def append_command(self, command: str):
         """添加命令到终端历史"""
@@ -496,6 +569,11 @@ class AdvancedTerminal(QWidget):
         self.output.append_text('\n')
         self.output.append_prompt(self.current_directory)
         self.output.setFocus()
+        # 确保光标可见并设置到正确位置
+        self.output.ensureCursorVisible()
+        # 重置输入状态
+        self.output.current_input = ""
+        self.output.is_at_end = True
 
     def append_error(self, text: str):
         """添加错误信息"""
