@@ -20,10 +20,6 @@ class TextEditorDialog(QDialog):
         # 文件内容编辑区
         self.text_edit = QTextEdit()
         self.text_edit.setPlainText(content)
-        
-        # 设置等宽字体样式
-        monospace_font = UIUtils.get_monospace_font()
-        self.text_edit.setStyleSheet(f"font-family: {monospace_font}; font-size: 12px;")
         layout.addWidget(self.text_edit)
         
         # 按钮区域

@@ -9,7 +9,6 @@ from .terminal_view import TerminalView
 from ..controllers.sftp_controller import SFTPController
 from ..controllers.clipboard_controller import ClipboardController
 from ..controllers.terminal_controller import TerminalController
-from ..utils.ui_utils import UIUtils
 
 class MainWindow(QWidget):
     """主窗口"""
@@ -25,9 +24,7 @@ class MainWindow(QWidget):
         self.clipboard_controller = ClipboardController()
         self.terminal_controller = TerminalController()
         
-        # 设置应用程序样式
-        self._setup_styles()
-        
+          
         # 初始化UI
         self._init_ui()
         
@@ -37,22 +34,7 @@ class MainWindow(QWidget):
         # 连接控制器之间的通信
         self._connect_controllers()
 
-    def _setup_styles(self):
-        """设置应用程序样式"""
-        font_family = UIUtils.get_system_font()
-        self.setStyleSheet(f"""
-            QWidget {{
-                background-color: #f8f9fa;
-                font-family: {font_family};
-            }}
-            QDialog {{
-                background-color: #ffffff;
-            }}
-            QMessageBox {{
-                background-color: #ffffff;
-            }}
-        """)
-
+  
     def _init_ui(self):
         """初始化UI"""
         layout = QVBoxLayout()
@@ -61,7 +43,6 @@ class MainWindow(QWidget):
         
         # 创建选项卡
         self.tab_widget = QTabWidget()
-        self.tab_widget.setStyleSheet(UIUtils.get_tab_style())
         
         # 创建各个视图
         self.file_manager_view = FileManagerView()

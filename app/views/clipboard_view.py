@@ -20,28 +20,15 @@ class ClipboardView(QWidget):
         
         # 状态显示
         self.status_label = QLabel("监听状态: 未开始")
-        self.status_label.setStyleSheet("""
-            QLabel {
-                background-color: #f5f5f5;
-                border: 2px solid #e0e0e0;
-                border-radius: 6px;
-                padding: 10px 15px;
-                font-size: 14px;
-                font-weight: bold;
-                color: #666;
-            }
-        """)
         layout.addWidget(self.status_label)
         
         # 历史记录标签
         history_label = QLabel("剪贴板历史:")
-        history_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #333; margin-top: 10px;")
         layout.addWidget(history_label)
         
         # 剪贴板历史显示
         self.history_display = QTextEdit()
         self.history_display.setReadOnly(True)
-        self.history_display.setStyleSheet(UIUtils.get_text_edit_style(monospace=True))
         layout.addWidget(self.history_display)
         
         self.setLayout(layout)
@@ -51,23 +38,15 @@ class ClipboardView(QWidget):
         control_layout = QHBoxLayout()
         control_layout.setSpacing(10)
         
-        # 按钮样式
-        start_btn_style = UIUtils.get_button_style("success")
-        stop_btn_style = UIUtils.get_button_style("danger")
-        utility_btn_style = UIUtils.get_button_style("warning")
-        
+                
         self.start_btn = QPushButton("开始监听")
-        self.start_btn.setStyleSheet(start_btn_style)
-        
+                
         self.stop_btn = QPushButton("停止监听")
-        self.stop_btn.setStyleSheet(stop_btn_style)
-        
+                
         self.clear_btn = QPushButton("清空历史")
-        self.clear_btn.setStyleSheet(utility_btn_style)
-        
+                
         self.save_btn = QPushButton("保存历史")
-        self.save_btn.setStyleSheet(utility_btn_style)
-        
+                
         control_layout.addWidget(self.start_btn)
         control_layout.addWidget(self.stop_btn)
         control_layout.addWidget(self.clear_btn)

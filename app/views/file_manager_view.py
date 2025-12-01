@@ -31,49 +31,35 @@ class FileManagerView(QWidget):
         config_layout = QHBoxLayout()
         config_layout.setSpacing(8)
         
-        # 输入框样式
-        input_style = UIUtils.get_input_style()
-        button_style = UIUtils.get_button_style("primary")
-        success_button_style = UIUtils.get_button_style("success")
-        
+            
         # 创建输入控件
         self.ip_input = QLineEdit()
         self.ip_input.setPlaceholderText("服务器IP")
         self.ip_input.setText("8.155.40.179")
-        self.ip_input.setStyleSheet(input_style)
-        
+          
         self.user_input = QLineEdit()
         self.user_input.setPlaceholderText("用户名")
         self.user_input.setText("root")
-        self.user_input.setStyleSheet(input_style)
-        
+          
         self.pwd_input = QLineEdit()
         self.pwd_input.setPlaceholderText("密码")
         self.pwd_input.setEchoMode(QLineEdit.Password)
         self.pwd_input.setText("Bing2003")
-        self.pwd_input.setStyleSheet(input_style)
-        
+            
         self.temp_dir_input = QLineEdit()
         self.temp_dir_input.setPlaceholderText("临时目录")
         self.temp_dir_input.setText("/root/temp")
-        self.temp_dir_input.setStyleSheet(input_style)
-        
+              
         # 创建按钮
         self.connect_btn = QPushButton("连接")
-        self.connect_btn.setStyleSheet(button_style)
-        
+            
         self.upload_btn = QPushButton("上传文件")
-        self.upload_btn.setStyleSheet(success_button_style)
-        
+              
         self.refresh_btn = QPushButton("刷新")
-        self.refresh_btn.setStyleSheet(success_button_style)
-        
+                
         self.parent_dir_btn = QPushButton("返回上级")
-        self.parent_dir_btn.setStyleSheet(success_button_style)
-        
-        # 标签样式
-        label_style = "font-weight: bold; color: #333; font-size: 13px;"
-        
+                
+            
         # 添加到布局
         config_layout.addWidget(QLabel("IP:"))
         config_layout.addWidget(self.ip_input, 2)
@@ -106,14 +92,12 @@ class FileManagerView(QWidget):
         self.file_table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.file_table.setMinimumWidth(700)
         self.file_table.setMinimumHeight(400)
-        self.file_table.setStyleSheet(UIUtils.get_table_style())
-        
+                
         # 日志输出
         self.log_output = QTextEdit()
         self.log_output.setReadOnly(True)
         self.log_output.setMinimumWidth(350)
-        self.log_output.setStyleSheet(UIUtils.get_text_edit_style(monospace=True))
-        
+                
         main_layout.addWidget(self.file_table, 3)
         main_layout.addWidget(self.log_output, 2)
         
