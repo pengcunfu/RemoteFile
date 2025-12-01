@@ -27,21 +27,29 @@ class FileUtils:
     def decode_file_content(content_bytes: bytes) -> str:
         """尝试使用多种编码格式解码文件内容"""
         encodings = [
-            'utf-8', 'utf-8-sig', 'gbk', 'gb2312', 'big5', 'shift_jis', 
+            'utf-8', 'utf-8-sig', 'gbk', 'gb2312', 'big5', 'shift_jis',
             'euc-kr', 'iso-8859-1', 'cp1252', 'latin-1'
         ]
-        
+
         for encoding in encodings:
             try:
                 return content_bytes.decode(encoding)
             except (UnicodeDecodeError, LookupError):
                 continue
-        
+
         # 如果所有编码都失败，使用错误处理模式
         try:
             return content_bytes.decode('utf-8', errors='replace')
         except:
             return content_bytes.decode('latin-1', errors='replace')
+
+    @staticmethod
+    def encode_file_content(content: str) -> bytes:
+        """将字符串内容编码为字节数组"""
+        try:
+            return content.encode('utf-8')
+        except UnicodeEncodeError:
+            return content.encode('utf-8', errors='replace')
 
     @staticmethod
     def format_file_size(size_bytes: int) -> str:
