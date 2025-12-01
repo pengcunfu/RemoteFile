@@ -64,7 +64,7 @@ class MainWindow(QWidget):
         """连接视图和控制器"""
         # 连接文件管理视图
         self.file_manager_view.connect_btn.clicked.connect(self._on_connect_clicked)
-        self.file_manager_view.upload_btn.clicked.connect(self.sftp_controller.upload_file)
+        self.file_manager_view.upload_btn.clicked.connect(self._on_upload_clicked)
         self.file_manager_view.refresh_btn.clicked.connect(self.sftp_controller.refresh_files)
         self.file_manager_view.parent_dir_btn.clicked.connect(self.sftp_controller.go_to_parent_dir)
         self.file_manager_view.file_table.doubleClicked.connect(self.sftp_controller.enter_item)
@@ -95,6 +95,13 @@ class MainWindow(QWidget):
         """连接按钮点击事件"""
         connection_info = self.file_manager_view.get_connection_info()
         self.sftp_controller.connect(**connection_info)
+
+    def _on_upload_clicked(self):
+        """上传按钮点击事件"""
+        from PySide6.QtWidgets import QFileDialog
+        file_path, _ = QFileDialog.getOpenFileName(self, "选择要上传的文件")
+        if file_path:
+            self.sftp_controller.upload_file(file_path)
 
     def _on_terminal_execute(self):
         """终端执行命令"""

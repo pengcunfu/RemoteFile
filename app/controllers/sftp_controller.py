@@ -8,6 +8,7 @@ class SFTPController:
         self.client: Optional[SFTPClient] = None
         self.on_log: Optional[Callable[[str], None]] = None
         self.on_files_updated: Optional[Callable[[List[Dict[str, Any]]], None]] = None
+        self.on_connected: Optional[Callable[[SFTPClient], None]] = None
 
     def connect(self, host: str, username: str, password: str, base_dir: str) -> bool:
         """连接到SFTP服务器"""
@@ -15,6 +16,11 @@ class SFTPController:
             self.client = SFTPClient(host, username, password, base_dir)
             self.client.connect()
             self._log("连接成功")
+
+            # 触发连接成功回调
+            if self.on_connected:
+                self.on_connected(self.client)
+
             self.refresh_files()
             return True
         except Exception as e:

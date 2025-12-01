@@ -18,13 +18,53 @@ class SFTPClient:
         self.transport = paramiko.Transport((self.host, 22))
         self.transport.connect(username=self.username, password=self.password)
         self.sftp = paramiko.SFTPClient.from_transport(self.transport)
+
         # 检查并创建 base_dir
         try:
-            self.sftp.listdir(self.base_dir)
-        except IOError:
-            # 目录不存在则创建
-            self.sftp.mkdir(self.base_dir)
+            # 先尝试检查目录是否存在
+            self.sftp.stat(self.base_dir)
+            print(f"目录 {self.base_dir} 已存在")
+        except IOError as e:
+            print(f"目录 {self.base_dir} 不存在，尝试创建: {e}")
+            try:
+                # 尝试创建父目录
+                parent_dir = posixpath.dirname(self.base_dir)
+                if parent_dir and parent_dir != '/':
+                    try:
+                        self.sftp.stat(parent_dir)
+                    except IOError:
+                        # 递归创建父目录
+                        self._mkdir_recursive(parent_dir)
+
+                # 创建目标目录
+                self.sftp.mkdir(self.base_dir)
+                print(f"成功创建目录: {self.base_dir}")
+            except Exception as create_error:
+                print(f"创建目录失败: {create_error}")
+                # 如果创建失败，使用用户主目录
+                self.base_dir = "."
+                print(f"使用用户主目录作为基础目录")
+
         self.current_dir = self.base_dir
+        print(f"当前工作目录设置为: {self.current_dir}")
+
+    def _mkdir_recursive(self, path):
+        """递归创建目录"""
+        if path == '/' or path == '.':
+            return
+
+        parent = posixpath.dirname(path)
+        if parent and parent != '/' and parent != '.':
+            self._mkdir_recursive(parent)
+
+        try:
+            self.sftp.stat(path)
+        except IOError:
+            try:
+                self.sftp.mkdir(path)
+                print(f"创建目录: {path}")
+            except Exception as e:
+                print(f"创建目录 {path} 失败: {e}")
 
     def get_ssh_client(self):
         """获取或创建SSH客户端"""
@@ -42,7 +82,25 @@ class SFTPClient:
         """列出目录内容"""
         if path is None:
             path = self.current_dir
-        return self.sftp.listdir_attr(path)
+
+        try:
+            print(f"尝试列出目录: {path}")
+            files = self.sftp.listdir_attr(path)
+            print(f"成功获取 {len(files)} 个文件/目录")
+            return files
+        except Exception as e:
+            print(f"列出目录失败: {e}")
+            # 尝试使用当前工作目录
+            if path != self.current_dir:
+                print(f"尝试使用当前目录: {self.current_dir}")
+                return self.sftp.listdir_attr(self.current_dir)
+            # 如果还是失败，尝试使用用户主目录
+            elif path != ".":
+                print(f"尝试使用用户主目录")
+                self.current_dir = "."
+                return self.sftp.listdir_attr(".")
+            else:
+                raise e
 
     def chdir(self, path):
         """切换目录"""
