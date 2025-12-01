@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 
 from .file_manager_view import FileManagerView
 from .clipboard_view import ClipboardView
-from .terminal_view import TerminalView
+from .components.terminal import AdvancedTerminal
 from ..controllers.sftp_controller import SFTPController
 from ..controllers.clipboard_controller import ClipboardController
 from ..controllers.terminal_controller import TerminalController
@@ -120,7 +120,7 @@ class MainWindow(QWidget):
         # 创建各个视图
         self.file_manager_view = FileManagerView()
         self.clipboard_view = ClipboardView()
-        self.terminal_view = TerminalView()
+        self.terminal_view = AdvancedTerminal()
 
         # 连接视图和控制器
         self._connect_views_to_controllers()
@@ -149,10 +149,8 @@ class MainWindow(QWidget):
         self.clipboard_view.clear_btn.clicked.connect(self.clipboard_controller.clear_history)
         self.clipboard_view.save_btn.clicked.connect(lambda: self.clipboard_controller.save_history(self))
         
-        # 连接终端视图
-        self.terminal_view.execute_btn.clicked.connect(self._on_terminal_execute)
-        self.terminal_view.clear_btn.clicked.connect(self.terminal_controller.clear_terminal)
-        self.terminal_view.command_input.returnPressed.connect(self._on_terminal_execute)
+        # 连接终端视图 - 使用新的高级终端组件
+        self.terminal_view.set_terminal_controller(self.terminal_controller)
         
         # 设置控制器回调
         self.sftp_controller.on_log = self.file_manager_view.add_log
@@ -179,13 +177,6 @@ class MainWindow(QWidget):
     def _show_context_menu(self, position):
         """显示右键菜单"""
         self.sftp_controller.show_context_menu(position, self.file_manager_view.file_table)
-
-    def _on_terminal_execute(self):
-        """终端执行命令"""
-        command = self.terminal_view.get_command()
-        if command:
-            self.terminal_controller.execute_command(command)
-            self.terminal_view.clear_command()
 
     def _update_file_list(self, files):
         """更新文件列表"""
