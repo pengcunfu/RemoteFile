@@ -7,7 +7,7 @@ import uuid
 import socket
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGroupBox,
                              QLabel, QLineEdit, QPushButton, QTextEdit,
-                             QFormLayout, QRadioButton, QButtonGroup, QMessageBox)
+                             QFormLayout, QRadioButton, QMessageBox)
 from PySide6.QtCore import Qt
 from typing import Optional
 
@@ -18,6 +18,7 @@ class ConnectionView(QWidget):
     def __init__(self):
         super().__init__()
         self.p2p_controller = None
+        self.server_mode_active = False  # 服务端模式是否已启动
 
         # 生成唯一设备ID
         self.device_id = self._generate_device_id()
@@ -109,24 +110,19 @@ class ConnectionView(QWidget):
         layout = QVBoxLayout()
         layout.setSpacing(10)
 
-        # 连接模式选择
-        mode_layout = QHBoxLayout()
-        mode_label = QLabel("连接模式:")
-        mode_layout.addWidget(mode_label)
+        # 当前模式状态显示
+        status_layout = QHBoxLayout()
+        self.mode_status_label = QLabel("当前模式: 服务端模式（等待连接）")
+        self.mode_status_label.setStyleSheet("QLabel { color: #51CF66; font-weight: bold; padding: 5px; }")
+        status_layout.addWidget(self.mode_status_label)
+        status_layout.addStretch()
+        layout.addLayout(status_layout)
 
-        self.mode_button_group = QButtonGroup()
-        self.client_mode_radio = QRadioButton("客户端模式")
-        self.server_mode_radio = QRadioButton("服务端模式（等待连接）")
-        self.client_mode_radio.setChecked(True)
-
-        self.mode_button_group.addButton(self.client_mode_radio, 1)
-        self.mode_button_group.addButton(self.server_mode_radio, 2)
-
-        mode_layout.addWidget(self.client_mode_radio)
-        mode_layout.addWidget(self.server_mode_radio)
-        mode_layout.addStretch()
-
-        layout.addLayout(mode_layout)
+        # 说明文字
+        info_label = QLabel("程序已自动启动服务端模式，等待他人连接。如需主动连接他人，请填写下方信息：")
+        info_label.setWordWrap(True)
+        info_label.setStyleSheet("QLabel { color: #888; font-size: 9pt; padding: 5px; }")
+        layout.addWidget(info_label)
 
         # 表单布局
         form_layout = QFormLayout()
@@ -202,11 +198,11 @@ class ConnectionView(QWidget):
         # 控制按钮
         btn_layout = QHBoxLayout()
 
-        self.connect_btn = QPushButton("连接")
+        self.connect_btn = QPushButton("连接到远程设备")
         self.connect_btn.clicked.connect(self._on_connect_clicked)
         btn_layout.addWidget(self.connect_btn)
 
-        self.disconnect_btn = QPushButton("断开连接")
+        self.disconnect_btn = QPushButton("断开连接并恢复等待")
         self.disconnect_btn.clicked.connect(self._on_disconnect_clicked)
         self.disconnect_btn.setEnabled(False)
         btn_layout.addWidget(self.disconnect_btn)
@@ -263,92 +259,82 @@ class ConnectionView(QWidget):
         QMessageBox.information(self, "成功", f"设备 ID 已复制到剪贴板\n\n{self.device_id}")
 
     def _on_connect_clicked(self):
-        """连接按钮点击"""
+        """连接按钮点击 - 作为客户端连接到远程设备"""
         if not self.p2p_controller:
             QMessageBox.warning(self, "错误", "P2P 控制器未初始化")
             return
 
-        # 检查连接模式
-        is_client_mode = self.client_mode_radio.isChecked()
+        # 如果服务端模式正在运行，先停止
+        if self.server_mode_active and self.p2p_controller.server:
+            self.add_log("停止服务端模式，切换到客户端模式...")
+            self.p2p_controller.server.stop()
+            self.p2p_controller.server = None
+            self.server_mode_active = False
 
-        if is_client_mode:
-            # 客户端模式 - 连接到远程设备
-            remote_device_id = self.remote_device_id_input.text().strip()
-            remote_ip = self.remote_ip_input.text().strip()
-            remote_port = self.remote_port_input.text().strip()
+        # 获取远程设备信息
+        remote_device_id = self.remote_device_id_input.text().strip()
+        remote_ip = self.remote_ip_input.text().strip()
+        remote_port = self.remote_port_input.text().strip()
 
-            if not all([remote_device_id, remote_ip, remote_port]):
-                QMessageBox.warning(self, "错误", "请填写完整的远程设备信息")
-                return
+        if not all([remote_device_id, remote_ip, remote_port]):
+            QMessageBox.warning(self, "错误", "请填写完整的远程设备信息")
+            return
 
-            try:
-                remote_port = int(remote_port)
-            except ValueError:
-                QMessageBox.warning(self, "错误", "端口必须是数字")
-                return
+        try:
+            remote_port = int(remote_port)
+        except ValueError:
+            QMessageBox.warning(self, "错误", "端口必须是数字")
+            return
 
-            # 检查是否使用中继服务器
-            use_relay = self.use_relay_checkbox.isChecked()
-            use_ssh_deploy = self.use_ssh_deploy_checkbox.isChecked()
+        # 检查是否使用中继服务器
+        use_relay = self.use_relay_checkbox.isChecked()
+        use_ssh_deploy = self.use_ssh_deploy_checkbox.isChecked()
 
-            relay_host = None
-            relay_port = 5000
-            ssh_host = None
-            ssh_username = None
-            ssh_password = None
+        relay_host = None
+        relay_port = 5000
+        ssh_host = None
+        ssh_username = None
+        ssh_password = None
 
-            if use_relay:
-                relay_host = self.relay_host_input.text().strip()
-                relay_port = int(self.relay_port_input.text().strip() or "5000")
+        if use_relay:
+            relay_host = self.relay_host_input.text().strip()
+            relay_port = int(self.relay_port_input.text().strip() or "5000")
 
-                if use_ssh_deploy:
-                    ssh_host = self.ssh_host_input.text().strip()
-                    ssh_username = self.ssh_user_input.text().strip()
-                    ssh_password = self.ssh_password_input.text()
+            if use_ssh_deploy:
+                ssh_host = self.ssh_host_input.text().strip()
+                ssh_username = self.ssh_user_input.text().strip()
+                ssh_password = self.ssh_password_input.text()
 
-                    if not all([ssh_host, ssh_username, ssh_password]):
-                        QMessageBox.warning(self, "错误", "请填写完整的 SSH 连接信息")
-                        return
+                if not all([ssh_host, ssh_username, ssh_password]):
+                    QMessageBox.warning(self, "错误", "请填写完整的 SSH 连接信息")
+                    return
 
-            # 执行连接
-            self.add_log(f"正在连接到远程设备: {remote_device_id} ({remote_ip}:{remote_port})...")
+        # 执行连接（客户端模式）
+        self.add_log(f"切换到客户端模式，连接到远程设备: {remote_device_id} ({remote_ip}:{remote_port})...")
+        self.mode_status_label.setText("当前模式: 客户端模式（主动连接）")
+        self.mode_status_label.setStyleSheet("QLabel { color: #339AF0; font-weight: bold; padding: 5px; }")
 
-            success = self.p2p_controller.connect_as_client(
-                peer_id=remote_device_id,
-                target_ip=remote_ip,
-                target_port=remote_port,
-                relay_host=relay_host,
-                relay_port=relay_port,
-                use_ssh_deploy=use_ssh_deploy,
-                ssh_host=ssh_host,
-                ssh_username=ssh_username,
-                ssh_password=ssh_password
-            )
+        success = self.p2p_controller.connect_as_client(
+            peer_id=remote_device_id,
+            target_ip=remote_ip,
+            target_port=remote_port,
+            relay_host=relay_host,
+            relay_port=relay_port,
+            use_ssh_deploy=use_ssh_deploy,
+            ssh_host=ssh_host,
+            ssh_username=ssh_username,
+            ssh_password=ssh_password
+        )
 
-            if success:
-                self.add_log("✓ 连接成功!")
-                self.connect_btn.setEnabled(False)
-                self.disconnect_btn.setEnabled(True)
-            else:
-                self.add_log("✗ 连接失败")
-                QMessageBox.warning(self, "连接失败", "无法连接到远程设备，请检查网络和配置")
-
+        if success:
+            self.add_log("✓ 连接成功!")
+            self.connect_btn.setEnabled(False)
+            self.disconnect_btn.setEnabled(True)
         else:
-            # 服务端模式 - 等待连接
-            self.add_log("启动服务端模式，等待远程设备连接...")
-
-            success = self.p2p_controller.connect_as_server(
-                serving_directory=".",
-                port=5001
-            )
-
-            if success:
-                self.add_log("✓ 服务端已启动，等待连接...")
-                self.connect_btn.setEnabled(False)
-                self.disconnect_btn.setEnabled(True)
-            else:
-                self.add_log("✗ 服务端启动失败")
-                QMessageBox.warning(self, "启动失败", "无法启动服务端，请检查端口是否被占用")
+            self.add_log("✗ 连接失败")
+            # 连接失败后重新启动服务端模式
+            self._start_server_mode()
+            QMessageBox.warning(self, "连接失败", "无法连接到远程设备，请检查网络和配置")
 
     def _on_disconnect_clicked(self):
         """断开连接"""
@@ -357,6 +343,30 @@ class ConnectionView(QWidget):
             self.add_log("已断开连接")
             self.connect_btn.setEnabled(True)
             self.disconnect_btn.setEnabled(False)
+
+            # 断开后重新启动服务端模式
+            self._start_server_mode()
+
+    def _start_server_mode(self):
+        """启动服务端模式"""
+        if not self.p2p_controller:
+            return
+
+        self.add_log("启动服务端模式，等待远程设备连接...")
+        self.mode_status_label.setText("当前模式: 服务端模式（等待连接）")
+        self.mode_status_label.setStyleSheet("QLabel { color: #51CF66; font-weight: bold; padding: 5px; }")
+
+        success = self.p2p_controller.connect_as_server(
+            serving_directory=".",
+            port=5001
+        )
+
+        if success:
+            self.add_log("✓ 服务端已启动，等待连接...")
+            self.server_mode_active = True
+        else:
+            self.add_log("✗ 服务端启动失败")
+            self.server_mode_active = False
 
     def add_log(self, message: str):
         """添加日志"""
@@ -378,3 +388,6 @@ class ConnectionView(QWidget):
                 self.add_log(msg)
                 original_log(msg)
             controller.on_log = log_to_both
+
+        # 自动启动服务端模式
+        self._start_server_mode()
