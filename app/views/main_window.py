@@ -1,12 +1,13 @@
 import sys
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QTabWidget,
-                               QMenuBar, QMenu, QMessageBox)
+                               QMenuBar, QMenu, QMessageBox, QDialog)
 from PySide6.QtGui import QGuiApplication, QAction
 from PySide6.QtCore import Qt
 
 from .file_manager_view import FileManagerView
 from .clipboard_view import ClipboardView
 from .components.terminal import AdvancedTerminal
+from .connect_dialog import ConnectDialog
 from ..controllers.sftp_controller import SFTPController
 from ..controllers.clipboard_controller import ClipboardController
 from ..controllers.terminal_controller import TerminalController
@@ -163,9 +164,11 @@ class MainWindow(QWidget):
         self.terminal_controller.on_status_changed = self.terminal_view.update_status
 
     def _on_connect_clicked(self):
-        """连接按钮点击事件"""
-        connection_info = self.file_manager_view.get_connection_info()
-        self.sftp_controller.connect(**connection_info)
+        """连接按钮点击事件 - 显示连接对话框"""
+        dialog = ConnectDialog(self)
+        if dialog.exec() == QDialog.Accepted:
+            connection_info = dialog.get_connection_info()
+            self.sftp_controller.connect(**connection_info)
 
     def _on_upload_clicked(self):
         """上传按钮点击事件"""

@@ -1,5 +1,5 @@
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
-                             QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, 
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
+                             QPushButton, QTableWidget, QTableWidgetItem,
                              QHeaderView, QTextEdit, QMenu)
 from PySide6.QtCore import Qt
 from ..utils.ui_utils import UIUtils
@@ -27,53 +27,23 @@ class FileManagerView(QWidget):
         self.setLayout(layout)
     
     def _create_config_layout(self):
-        """创建配置区域"""
+        """创建工具栏区域"""
         config_layout = QHBoxLayout()
         config_layout.setSpacing(8)
-        
-            
-        # 创建输入控件
-        self.ip_input = QLineEdit()
-        self.ip_input.setPlaceholderText("服务器IP")
-        self.ip_input.setText("8.155.40.179")
-          
-        self.user_input = QLineEdit()
-        self.user_input.setPlaceholderText("用户名")
-        self.user_input.setText("root")
-          
-        self.pwd_input = QLineEdit()
-        self.pwd_input.setPlaceholderText("密码")
-        self.pwd_input.setEchoMode(QLineEdit.Password)
-        self.pwd_input.setText("Bing2003")
-            
-        self.temp_dir_input = QLineEdit()
-        self.temp_dir_input.setPlaceholderText("临时目录")
-        self.temp_dir_input.setText("/root/temp")
-              
+
         # 创建按钮
-        self.connect_btn = QPushButton("连接")
-            
+        self.connect_btn = QPushButton("连接服务器")
         self.upload_btn = QPushButton("上传文件")
-              
         self.refresh_btn = QPushButton("刷新")
-                
         self.parent_dir_btn = QPushButton("返回上级")
-                
-            
+
         # 添加到布局
-        config_layout.addWidget(QLabel("IP:"))
-        config_layout.addWidget(self.ip_input, 2)
-        config_layout.addWidget(QLabel("用户名:"))
-        config_layout.addWidget(self.user_input, 1)
-        config_layout.addWidget(QLabel("密码:"))
-        config_layout.addWidget(self.pwd_input, 1)
-        config_layout.addWidget(QLabel("临时目录:"))
-        config_layout.addWidget(self.temp_dir_input, 2)
-        config_layout.addWidget(self.connect_btn, 1)
-        config_layout.addWidget(self.upload_btn, 1)
-        config_layout.addWidget(self.refresh_btn, 1)
-        config_layout.addWidget(self.parent_dir_btn, 1)
-        
+        config_layout.addWidget(self.connect_btn)
+        config_layout.addWidget(self.upload_btn)
+        config_layout.addWidget(self.refresh_btn)
+        config_layout.addWidget(self.parent_dir_btn)
+        config_layout.addStretch()
+
         return config_layout
     
     def _create_main_layout(self):
@@ -102,15 +72,6 @@ class FileManagerView(QWidget):
         main_layout.addWidget(self.log_output, 2)
         
         return main_layout
-    
-    def get_connection_info(self):
-        """获取连接信息"""
-        return {
-            'host': self.ip_input.text(),
-            'username': self.user_input.text(),
-            'password': self.pwd_input.text(),
-            'base_dir': self.temp_dir_input.text() or "/root/temp"
-        }
     
     def add_log(self, message: str):
         """添加日志"""
