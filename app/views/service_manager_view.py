@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGroupBox,
                              QLabel, QLineEdit, QPushButton, QTextEdit,
                              QFormLayout, QTableWidget, QTableWidgetItem,
                              QHeaderView, QMessageBox)
-from PySide6.QtCore import Qt, QThread, pyqtSignal
+from PySide6.QtCore import Qt
 from typing import Optional
 from ..controllers.p2p_controller import P2PController
 
