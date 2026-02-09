@@ -97,11 +97,11 @@ server.stop()
 
 #### 步骤 1：准备中继服务器
 
-假设您有一台云服务器（IP: `8.155.40.179`）：
+假设您有一台云服务器（IP: `115.190.251.253`）：
 
 ```bash
 # SSH 登录到云服务器
-ssh root@8.155.40.179
+ssh root@115.190.251.253
 
 # 启动中继服务器
 python3 relay_server.py --port 5000
@@ -133,9 +133,9 @@ client.on_log = print
 # 连接到家里电脑
 success = client.connect(
     peer_id="home-computer",
-    target_ip="8.155.40.179",  # 使用中继服务器
+    target_ip="115.190.251.253",  # 使用中继服务器
     target_port=5000,
-    relay_server=("8.155.40.179", 5000)
+    relay_server=("115.190.251.253", 5000)
 )
 
 if success:

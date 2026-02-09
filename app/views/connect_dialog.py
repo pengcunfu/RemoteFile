@@ -30,7 +30,7 @@ class ConnectDialog(QDialog):
         # IP地址
         self.ip_input = QLineEdit()
         self.ip_input.setPlaceholderText("例如: 192.168.1.100")
-        self.ip_input.setText("8.155.40.179")
+        self.ip_input.setText("115.190.251.253")
         config_layout.addRow("服务器IP:", self.ip_input)
 
         # 用户名

@@ -15,9 +15,21 @@ class RemoteRelayManager:
 
     def log(self, message: str):
         """记录日志"""
+        # 过滤掉可能导致编码问题的 emoji
+        try:
+            # 在 Windows 上测试是否能编码
+            message.encode('gbk')
+        except UnicodeEncodeError:
+            # 如果失败，移除 emoji
+            import re
+            message = re.sub(r'[^\x00-\x7F]+', '', message)
+
         if self.on_log:
             self.on_log(message)
-        print(message)
+        try:
+            print(message)
+        except:
+            pass  # 忽略打印错误
 
     def _get_relay_script_path(self) -> str:
         """获取中继服务器脚本路径"""
