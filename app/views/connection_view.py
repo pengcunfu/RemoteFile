@@ -6,7 +6,7 @@
 import uuid
 import socket
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGroupBox,
-                             QLabel, QLineEdit, QPushButton, QTextEdit,
+                             QLabel, QLineEdit, QPushButton,
                              QFormLayout, QRadioButton, QMessageBox)
 from PySide6.QtCore import Qt
 from typing import Optional
@@ -58,10 +58,6 @@ class ConnectionView(QWidget):
         # 连接控制区域
         connect_group = self._create_connect_group()
         layout.addWidget(connect_group)
-
-        # 连接日志
-        log_group = self._create_log_group()
-        layout.addWidget(log_group)
 
         layout.addStretch()
 
@@ -216,29 +212,6 @@ class ConnectionView(QWidget):
         group.setLayout(layout)
         return group
 
-    def _create_log_group(self) -> QGroupBox:
-        """创建日志组"""
-        group = QGroupBox("连接日志")
-        layout = QVBoxLayout()
-
-        self.log_output = QTextEdit()
-        self.log_output.setReadOnly(True)
-        self.log_output.setMaximumHeight(150)
-
-        layout.addWidget(self.log_output)
-
-        # 清空按钮
-        btn_layout = QHBoxLayout()
-        clear_btn = QPushButton("清空日志")
-        clear_btn.clicked.connect(self._clear_log)
-        btn_layout.addWidget(clear_btn)
-        btn_layout.addStretch()
-
-        layout.addLayout(btn_layout)
-
-        group.setLayout(layout)
-        return group
-
     def _on_relay_toggled(self, checked: bool):
         """中继服务器复选框切换"""
         self.relay_host_input.setEnabled(checked)
@@ -369,25 +342,14 @@ class ConnectionView(QWidget):
             self.server_mode_active = False
 
     def add_log(self, message: str):
-        """添加日志"""
+        """添加日志 - 输出到控制台"""
         import datetime
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
-        self.log_output.append(f"[{timestamp}] {message}")
-
-    def _clear_log(self):
-        """清空日志"""
-        self.log_output.clear()
+        print(f"[{timestamp}] {message}")
 
     def set_p2p_controller(self, controller):
         """设置 P2P 控制器"""
         self.p2p_controller = controller
-        if controller and controller.on_log:
-            # 将日志输出到控制器
-            original_log = controller.on_log
-            def log_to_both(msg):
-                self.add_log(msg)
-                original_log(msg)
-            controller.on_log = log_to_both
 
         # 自动启动服务端模式
         self._start_server_mode()
