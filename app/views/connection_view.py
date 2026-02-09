@@ -335,9 +335,10 @@ class ConnectionView(QWidget):
                     response = json.loads(data[4:4+length].decode('utf-8'))
 
                     if response.get("type") == "QUERY_RESPONSE":
-                        if response.get("found"):
-                            ip = response.get("ip")
-                            port = response.get("port", 5001)
+                        data = response.get("data", {})
+                        if data.get("found"):
+                            ip = data.get("ip")
+                            port = data.get("port", 5001)
                             self.add_log(f"找到设备: {device_id} -> {ip}:{port}")
                             return ip
                         else:

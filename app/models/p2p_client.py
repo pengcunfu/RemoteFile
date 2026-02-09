@@ -552,14 +552,18 @@ class P2PServerClient:
     def _register_to_relay(self):
         """注册到中继服务器"""
         try:
+            if not self.relay_server:
+                self.log("未配置中继服务器，跳过注册")
+                return
+
             relay_host, relay_port = self.relay_server
-            self.log(f"向中继服务器注册设备: {self.device_id}")
+            self.log(f"[REGISTRY] 向中继服务器注册设备: {self.device_id} -> {relay_host}:{relay_port}")
 
             # 创建UDP socket
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             sock.settimeout(5)
 
-            # 创建注册消息
+            # 创建注册消息 - 使用中继服务器期望的格式
             register_msg = {
                 "type": "REGISTER",
                 "data": {
@@ -572,6 +576,7 @@ class P2PServerClient:
 
             # 发送注册消息
             sock.sendto(msg_bytes, (relay_host, relay_port))
+            self.log(f"[REGISTRY] 已发送注册消息到 {relay_host}:{relay_port}")
 
             # 等待确认
             try:
@@ -581,15 +586,19 @@ class P2PServerClient:
                     response = json.loads(data[4:4+length].decode('utf-8'))
 
                     if response.get("type") == "REGISTERED":
-                        self.log(f"✓ 已注册到中继服务器: {relay_host}:{relay_port}")
+                        self.log(f"[REGISTRY] 已注册到中继服务器: {relay_host}:{relay_port}")
+                    else:
+                        self.log(f"[REGISTRY] 收到未知响应: {response}")
 
             except socket.timeout:
-                self.log("⚠️  注册中继服务器超时")
+                self.log("[REGISTRY] 注册中继服务器超时（未收到响应）")
 
             sock.close()
 
         except Exception as e:
-            self.log(f"注册到中继服务器失败: {e}")
+            self.log(f"[REGISTRY] 注册到中继服务器失败: {e}")
+            import traceback
+            self.log(f"[REGISTRY] 错误详情: {traceback.format_exc()}")
 
     def stop(self):
         """停止服务端"""
