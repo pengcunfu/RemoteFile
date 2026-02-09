@@ -8,8 +8,12 @@ class RemoteFileApp:
     
     def __init__(self):
         self.app = QApplication(sys.argv)
+
+        # 设置 Windows Vista 样式
+        self.app.setStyle("windowsvista")
+
         self.main_window = MainWindow()
-        
+
         # 设置应用程序属性
         self.app.setApplicationName("远程文件管理器")
         self.app.setApplicationVersion("2.0")
