@@ -82,18 +82,19 @@ class P2PController:
 
     def connect_as_server(self,
                          serving_directory: str = ".",
-                         port: int = 5001) -> bool:
+                         port: int = 5001,
+                         device_id: str = None) -> bool:
         """以服务端模式启动（等待其他节点连接）"""
         try:
             self._log("启动 P2P 服务端模式...")
             self.connection_mode = "server"
 
             # 创建 P2P 服务端
-            self.server = P2PServerClient(port=port)
+            self.server = P2PServerClient(port=port, device_id=device_id or "unknown")
             self.server.on_log = self._log
 
-            # 启动服务
-            success = self.server.start(serving_directory)
+            # 启动服务（传递中继服务器地址）
+            success = self.server.start(serving_directory, relay_server=self.relay_server)
 
             if success:
                 self._log(f"✓ P2P 服务端已启动!")

@@ -125,6 +125,27 @@ class RelayServer:
             response = self._create_message("REGISTERED", {"peer_id": peer_id})
             self.server_socket.sendto(response, addr)
 
+        elif msg_type == "QUERY":
+            # 查询对等端地址
+            device_id = msg_dict.get("device_id")
+            if device_id in self.peers:
+                peer_addr = self.peers[device_id]
+                response = self._create_message("QUERY_RESPONSE", {
+                    "found": True,
+                    "device_id": device_id,
+                    "ip": peer_addr[0],
+                    "port": peer_addr[1]
+                })
+                print(f"🔍 查询设备: {device_id} -> {peer_addr}")
+            else:
+                response = self._create_message("QUERY_RESPONSE", {
+                    "found": False,
+                    "device_id": device_id
+                })
+                print(f"⚠️  设备未找到: {device_id}")
+
+            self.server_socket.sendto(response, addr)
+
     def _handle_text_command(self, message: str, addr: Tuple[str, int]):
         """处理文本命令"""
         if message.startswith("REGISTER:"):

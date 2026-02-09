@@ -7,11 +7,12 @@ import uuid
 import socket
 import json
 import os
+import struct
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGroupBox,
                              QLabel, QLineEdit, QPushButton,
                              QFormLayout, QMessageBox, QInputDialog)
 from PySide6.QtCore import Qt
-from typing import Optional, Dict
+from typing import Optional
 
 
 class ConnectionView(QWidget):
@@ -200,32 +201,61 @@ class ConnectionView(QWidget):
             QMessageBox.warning(self, "错误", "请输入远程设备 ID")
             return
 
-        # 检查缓存中是否有该设备的信息
-        remote_ip = None
-        remote_port = 5001
+        # 检查是否启用了中继服务器
+        relay_host = None
+        relay_port = 5000
 
-        if remote_device_id in self.device_cache:
-            remote_ip = self.device_cache[remote_device_id]['ip']
-            remote_port = self.device_cache[remote_device_id].get('port', 5001)
-            self.add_log(f"从缓存获取设备信息: {remote_device_id} -> {remote_ip}:{remote_port}")
+        if self.p2p_controller.relay_server:
+            relay_host, relay_port = self.p2p_controller.relay_server
+            self.add_log(f"使用已部署的中继服务器: {relay_host}:{relay_port}")
+            # 使用中继服务器时，尝试查询设备IP
+            remote_ip = self._query_device_from_relay(remote_device_id, relay_host, relay_port)
+            if not remote_ip:
+                QMessageBox.warning(
+                    self,
+                    "设备未找到",
+                    f"无法在中继服务器上找到设备 {remote_device_id}\n\n"
+                    f"请确保：\n"
+                    f"1. 对方设备已在线\n"
+                    f"2. 对方设备也使用了相同的中继服务器\n"
+                    f"或者直接输入对方设备的IP地址"
+                )
+                # 让用户手动输入IP
+                ip, ok = QInputDialog.getText(
+                    self,
+                    f"连接到设备 {remote_device_id}",
+                    "请输入该设备的 IP 地址：",
+                    text=""
+                )
+                if not ok or not ip.strip():
+                    return
+                remote_ip = ip.strip()
         else:
-            # 弹出对话框让用户输入IP地址
-            ip, ok = QInputDialog.getText(
-                self,
-                f"连接到设备 {remote_device_id}",
-                "请输入该设备的 IP 地址：\n(此信息将被保存，下次无需输入)",
-                text=""
-            )
+            # 没有中继服务器，检查缓存或让用户输入IP
+            if remote_device_id in self.device_cache:
+                remote_ip = self.device_cache[remote_device_id]['ip']
+                remote_port = self.device_cache[remote_device_id].get('port', 5001)
+                self.add_log(f"从缓存获取设备信息: {remote_device_id} -> {remote_ip}:{remote_port}")
+            else:
+                # 弹出对话框让用户输入IP地址
+                ip, ok = QInputDialog.getText(
+                    self,
+                    f"连接到设备 {remote_device_id}",
+                    "请输入该设备的 IP 地址：\n(此信息将被保存，下次无需输入)",
+                    text=""
+                )
 
-            if not ok or not ip.strip():
-                return
+                if not ok or not ip.strip():
+                    return
 
-            remote_ip = ip.strip()
+                remote_ip = ip.strip()
 
-            # 保存到缓存
-            self.device_cache[remote_device_id] = {'ip': remote_ip, 'port': remote_port}
-            self._save_device_cache()
-            self.add_log(f"保存设备信息: {remote_device_id} -> {remote_ip}:{remote_port}")
+                # 保存到缓存
+                self.device_cache[remote_device_id] = {'ip': remote_ip, 'port': 5001}
+                self._save_device_cache()
+                self.add_log(f"保存设备信息: {remote_device_id} -> {remote_ip}:5001")
+
+        remote_port = 5001
 
         # 如果服务端模式正在运行，先停止
         if self.server_mode_active and self.p2p_controller.server:
@@ -233,14 +263,6 @@ class ConnectionView(QWidget):
             self.p2p_controller.server.stop()
             self.p2p_controller.server = None
             self.server_mode_active = False
-
-        # 检查服务管理中是否有已启用的中继服务器
-        relay_host = None
-        relay_port = 5000
-
-        if self.p2p_controller.relay_server:
-            relay_host, relay_port = self.p2p_controller.relay_server
-            self.add_log(f"使用已部署的中继服务器: {relay_host}:{relay_port}")
 
         # 执行连接（客户端模式）
         self.add_log(f"切换到客户端模式，连接到远程设备: {remote_device_id} ({remote_ip}:{remote_port})...")
@@ -265,21 +287,70 @@ class ConnectionView(QWidget):
                 self.main_window._update_connection_status(True, self.p2p_controller.client)
         else:
             self.add_log("✗ 连接失败")
-            # 连接失败时，从缓存中移除该设备，让用户重新输入
+            # 连接失败时，从缓存中移除该设备
             if remote_device_id in self.device_cache:
                 del self.device_cache[remote_device_id]
                 self._save_device_cache()
-                QMessageBox.warning(
-                    self,
-                    "连接失败",
-                    f"无法连接到设备 {remote_device_id}\n\n"
-                    f"已清除该设备的缓存信息，请检查IP地址是否正确后重试。"
-                )
-            else:
-                QMessageBox.warning(self, "连接失败", "无法连接到远程设备，请检查IP地址是否正确")
+
+            QMessageBox.warning(
+                self,
+                "连接失败",
+                f"无法连接到设备 {remote_device_id}\n\n"
+                f"请检查：\n"
+                f"1. 设备是否在线\n"
+                f"2. IP地址是否正确\n"
+                f"3. 网络连接是否正常"
+            )
 
             # 连接失败后重新启动服务端模式
             self._start_server_mode()
+
+    def _query_device_from_relay(self, device_id: str, relay_host: str, relay_port: int) -> Optional[str]:
+        """从中继服务器查询设备IP地址"""
+        try:
+            import socket
+
+            # 创建UDP socket
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.settimeout(5)
+
+            # 发送查询消息
+            query_msg = {
+                "type": "QUERY",
+                "device_id": device_id
+            }
+
+            msg_json = json.dumps(query_msg).encode('utf-8')
+            msg_bytes = struct.pack('!I', len(msg_json)) + msg_json
+
+            sock.sendto(msg_bytes, (relay_host, relay_port))
+            self.add_log(f"向中继服务器查询设备: {device_id}")
+
+            # 等待响应
+            try:
+                data, _ = sock.recvfrom(65536)
+                if len(data) >= 4:
+                    length = struct.unpack('!I', data[:4])[0]
+                    response = json.loads(data[4:4+length].decode('utf-8'))
+
+                    if response.get("type") == "QUERY_RESPONSE":
+                        if response.get("found"):
+                            ip = response.get("ip")
+                            port = response.get("port", 5001)
+                            self.add_log(f"找到设备: {device_id} -> {ip}:{port}")
+                            return ip
+                        else:
+                            self.add_log(f"中继服务器上未找到设备: {device_id}")
+                            return None
+            except socket.timeout:
+                self.add_log("查询中继服务器超时")
+                return None
+
+            sock.close()
+        except Exception as e:
+            self.add_log(f"查询设备失败: {e}")
+
+        return None
 
     def _on_disconnect_clicked(self):
         """断开连接"""
@@ -307,7 +378,8 @@ class ConnectionView(QWidget):
 
         success = self.p2p_controller.connect_as_server(
             serving_directory=".",
-            port=5001
+            port=5001,
+            device_id=self.device_id  # 传递设备ID，用于中继服务器注册
         )
 
         if success:

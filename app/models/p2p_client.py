@@ -332,13 +332,15 @@ class P2PClient:
 class P2PServerClient:
     """P2P 服务端模式 - 接受连接并提供文件服务"""
 
-    def __init__(self, port: int = 5001):
+    def __init__(self, port: int = 5001, device_id: str = None):
         self.port = port
+        self.device_id = device_id or "unknown"
         self.server_socket: Optional[socket.socket] = None
         self.running = False
         self.receive_thread: Optional[threading.Thread] = None
         self.serving_directory: str = "."
         self.peers: Dict[str, tuple] = {}
+        self.relay_server: Optional[tuple] = None  # (host, port)
 
         # 回调
         self.on_log: Optional[Callable[[str], None]] = None
@@ -348,10 +350,11 @@ class P2PServerClient:
         if self.on_log:
             self.on_log(message)
 
-    def start(self, serving_directory: str = ".") -> bool:
+    def start(self, serving_directory: str = ".", relay_server: Optional[tuple] = None) -> bool:
         """启动服务端"""
         try:
             self.serving_directory = serving_directory
+            self.relay_server = relay_server
             self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             self.server_socket.bind(('0.0.0.0', self.port))
@@ -359,6 +362,10 @@ class P2PServerClient:
 
             self.log(f"✓ P2P 服务端启动: 端口 {self.port}")
             self.log(f"✓ 服务目录: {os.path.abspath(serving_directory)}")
+
+            # 如果有中继服务器，注册到中继服务器
+            if self.relay_server:
+                self._register_to_relay()
 
             # 启动接收线程
             self.receive_thread = threading.Thread(
@@ -541,6 +548,48 @@ class P2PServerClient:
 
         except Exception as e:
             self.log(f"处理文件下载失败: {e}")
+
+    def _register_to_relay(self):
+        """注册到中继服务器"""
+        try:
+            relay_host, relay_port = self.relay_server
+            self.log(f"向中继服务器注册设备: {self.device_id}")
+
+            # 创建UDP socket
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.settimeout(5)
+
+            # 创建注册消息
+            register_msg = {
+                "type": "REGISTER",
+                "data": {
+                    "peer_id": self.device_id
+                }
+            }
+
+            msg_json = json.dumps(register_msg).encode('utf-8')
+            msg_bytes = struct.pack('!I', len(msg_json)) + msg_json
+
+            # 发送注册消息
+            sock.sendto(msg_bytes, (relay_host, relay_port))
+
+            # 等待确认
+            try:
+                data, _ = sock.recvfrom(65536)
+                if len(data) >= 4:
+                    length = struct.unpack('!I', data[:4])[0]
+                    response = json.loads(data[4:4+length].decode('utf-8'))
+
+                    if response.get("type") == "REGISTERED":
+                        self.log(f"✓ 已注册到中继服务器: {relay_host}:{relay_port}")
+
+            except socket.timeout:
+                self.log("⚠️  注册中继服务器超时")
+
+            sock.close()
+
+        except Exception as e:
+            self.log(f"注册到中继服务器失败: {e}")
 
     def stop(self):
         """停止服务端"""
