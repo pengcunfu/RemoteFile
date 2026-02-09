@@ -21,11 +21,11 @@ class MainWindow(QWidget):
         # 初始化控制器
 
 
+        # 创建状态栏（需要在 _init_ui 之前创建）
+        self._create_status_bar()
+
         # 初始化UI
         self._init_ui()
-
-        # 创建状态栏
-        self._create_status_bar()
 
         # 创建菜单栏
         self._create_menu_bar()
@@ -87,7 +87,7 @@ class MainWindow(QWidget):
         self.layout().setMenuBar(menubar)
 
     def _create_status_bar(self):
-        """创建状态栏"""
+        """创建状态栏（但不添加到layout，等layout创建后再添加）"""
         self.status_bar = QStatusBar()
         self.status_bar.setSizeGripEnabled(False)
 
@@ -103,8 +103,6 @@ class MainWindow(QWidget):
         self.connection_info_label = QLabel("请先在「连接管理」建立连接")
         self.connection_info_label.setStyleSheet("QLabel { color: #888; padding: 2px 10px; }")
         self.status_bar.addWidget(self.connection_info_label)
-
-        self.layout().addWidget(self.status_bar)
 
     def _show_about(self):
         """显示关于对话框"""
@@ -129,9 +127,6 @@ class MainWindow(QWidget):
         self.p2p_transfer_view = P2PTransferView()
         self.service_manager_view = ServiceManagerView()
 
-        # 连接视图和控制器
-        self._connect_views_to_controllers()
-
         # 添加选项卡
         self.tab_widget.addTab(self.connection_view, "连接管理")
         self.tab_widget.addTab(self.p2p_transfer_view, "P2P 文件传输")
@@ -139,7 +134,11 @@ class MainWindow(QWidget):
         self.tab_widget.addTab(self.service_manager_view, "服务管理")
 
         layout.addWidget(self.tab_widget)
+        layout.addWidget(self.status_bar)
         self.setLayout(layout)
+
+        # 连接视图和控制器（需要在添加选项卡之后）
+        self._connect_views_to_controllers()
 
     def _connect_views_to_controllers(self):
         """连接视图和控制器"""

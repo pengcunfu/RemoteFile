@@ -353,8 +353,11 @@ class ConnectionView(QWidget):
     def add_log(self, message: str):
         """添加日志 - 输出到控制台"""
         import datetime
+        import sys
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
-        print(f"[{timestamp}] {message}")
+        # 处理Windows GBK编码问题
+        safe_message = message.encode('gbk', errors='ignore').decode('gbk')
+        print(f"[{timestamp}] {safe_message}")
 
     def set_p2p_controller(self, controller):
         """设置 P2P 控制器"""

@@ -241,4 +241,6 @@ class P2PTransferView(QWidget):
         """添加日志 - 输出到控制台"""
         import datetime
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
-        print(f"[P2P传输] [{timestamp}] {message}")
+        # 处理Windows GBK编码问题
+        safe_message = message.encode('gbk', errors='ignore').decode('gbk')
+        print(f"[P2P传输] [{timestamp}] {safe_message}")
