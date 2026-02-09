@@ -1,15 +1,12 @@
 import sys
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QTabWidget,
-                               QMenuBar, QMenu, QMessageBox, QDialog)
+                               QMenuBar, QMenu, QMessageBox)
 from PySide6.QtGui import QGuiApplication, QAction
 from PySide6.QtCore import Qt
 
-from .file_manager_view import FileManagerView
 from .clipboard_view import ClipboardView
 from .p2p_transfer_view import P2PTransferView
 from .service_manager_view import ServiceManagerView
-from .connect_dialog import ConnectDialog
-from ..controllers.sftp_controller import SFTPController
 from ..controllers.clipboard_controller import ClipboardController
 
 class MainWindow(QWidget):
@@ -22,7 +19,6 @@ class MainWindow(QWidget):
         self.setMinimumSize(1000, 600)
         
         # 初始化控制器
-        self.sftp_controller = SFTPController()
         self.clipboard_controller = ClipboardController()
         
           
@@ -141,7 +137,6 @@ class MainWindow(QWidget):
         self.tab_widget = QTabWidget()
 
         # 创建各个视图
-        self.file_manager_view = FileManagerView()
         self.clipboard_view = ClipboardView()
         self.p2p_transfer_view = P2PTransferView()
         self.service_manager_view = ServiceManagerView()
@@ -150,7 +145,6 @@ class MainWindow(QWidget):
         self._connect_views_to_controllers()
 
         # 添加选项卡
-        self.tab_widget.addTab(self.file_manager_view, "SFTP 文件管理")
         self.tab_widget.addTab(self.p2p_transfer_view, "P2P 文件传输")
         self.tab_widget.addTab(self.clipboard_view, "剪贴板监听")
         self.tab_widget.addTab(self.service_manager_view, "服务管理")
@@ -160,14 +154,6 @@ class MainWindow(QWidget):
 
     def _connect_views_to_controllers(self):
         """连接视图和控制器"""
-        # 连接文件管理视图
-        self.file_manager_view.connect_btn.clicked.connect(self._on_connect_clicked)
-        self.file_manager_view.upload_btn.clicked.connect(self._on_upload_clicked)
-        self.file_manager_view.refresh_btn.clicked.connect(self.sftp_controller.refresh_files)
-        self.file_manager_view.parent_dir_btn.clicked.connect(self.sftp_controller.go_to_parent_dir)
-        self.file_manager_view.file_table.doubleClicked.connect(self.sftp_controller.enter_item)
-        self.file_manager_view.file_table.customContextMenuRequested.connect(self._show_context_menu)
-        
         # 连接剪贴板视图
         self.clipboard_view.start_btn.clicked.connect(self.clipboard_controller.start_monitoring)
         self.clipboard_view.stop_btn.clicked.connect(self.clipboard_controller.stop_monitoring)
@@ -175,45 +161,16 @@ class MainWindow(QWidget):
         self.clipboard_view.save_btn.clicked.connect(lambda: self.clipboard_controller.save_history(self))
 
         # 设置控制器回调
-        self.sftp_controller.on_log = self.file_manager_view.add_log
-        self.sftp_controller.on_files_updated = self._update_file_list
-        
         self.clipboard_controller.on_status_changed = self.clipboard_view.update_status
         self.clipboard_controller.on_history_updated = self.clipboard_view.update_history
 
     def _on_connect_clicked(self):
-        """连接按钮点击事件 - 显示连接对话框"""
-        dialog = ConnectDialog(self)
-        if dialog.exec() == QDialog.Accepted:
-            connection_info = dialog.get_connection_info()
-            self.sftp_controller.connect(**connection_info)
+        """连接按钮点击事件 - 保留以便菜单使用"""
+        pass
 
     def _on_upload_clicked(self):
-        """上传按钮点击事件"""
-        from PySide6.QtWidgets import QFileDialog
-        file_path, _ = QFileDialog.getOpenFileName(self, "选择要上传的文件")
-        if file_path:
-            self.sftp_controller.upload_file(file_path)
-
-    def _show_context_menu(self, position):
-        """显示右键菜单"""
-        self.sftp_controller.show_context_menu(position, self.file_manager_view.file_table)
-
-    def _update_file_list(self, files):
-        """更新文件列表"""
-        self.file_manager_view.clear_file_table()
-        
-        for idx, file_info in enumerate(files):
-            # files 现在是格式化后的字典列表
-            self.file_manager_view.add_file_item(
-                idx, 
-                file_info['type'], 
-                file_info['permissions'], 
-                file_info['owner_group'], 
-                file_info['size'], 
-                file_info['modified_time'], 
-                file_info['filename']
-            )
+        """上传按钮点击事件 - 保留以便菜单使用"""
+        pass
 
     def _center_window(self):
         """将窗口居中显示"""
@@ -250,10 +207,7 @@ class MainWindow(QWidget):
         """窗口关闭事件"""
         # 停止剪贴板监听
         self.clipboard_controller.stop_monitoring()
-        
-        # 关闭SFTP连接
-        self.sftp_controller.disconnect()
-        
+
         event.accept()
 
 
