@@ -7,7 +7,7 @@ import uuid
 import socket
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGroupBox,
                              QLabel, QLineEdit, QPushButton,
-                             QFormLayout, QRadioButton, QMessageBox)
+                             QFormLayout, QMessageBox)
 from PySide6.QtCore import Qt
 from typing import Optional
 
@@ -141,55 +141,6 @@ class ConnectionView(QWidget):
         self.remote_port_input.setText("5001")
         form_layout.addRow("远程端口:", self.remote_port_input)
 
-        # 中继服务器配置（可选）
-        self.use_relay_checkbox = QRadioButton("使用中继服务器（内网穿透）")
-        self.use_relay_checkbox.setChecked(False)
-        form_layout.addRow("", self.use_relay_checkbox)
-
-        # 中继服务器地址
-        relay_layout = QHBoxLayout()
-        self.relay_host_input = QLineEdit()
-        self.relay_host_input.setPlaceholderText("中继服务器地址")
-        self.relay_host_input.setEnabled(False)
-        relay_layout.addWidget(self.relay_host_input)
-
-        self.relay_port_input = QLineEdit()
-        self.relay_port_input.setPlaceholderText("端口")
-        self.relay_port_input.setText("5000")
-        self.relay_port_input.setMaximumWidth(80)
-        self.relay_port_input.setEnabled(False)
-        relay_layout.addWidget(self.relay_port_input)
-
-        form_layout.addRow("", relay_layout)
-
-        # 连接中继服务器配置
-        self.use_ssh_deploy_checkbox = QRadioButton("通过 SSH 自动部署中继服务器")
-        self.use_ssh_deploy_checkbox.setChecked(False)
-        self.use_ssh_deploy_checkbox.setEnabled(False)
-        form_layout.addRow("", self.use_ssh_deploy_checkbox)
-
-        # SSH配置
-        ssh_form_layout = QFormLayout()
-        ssh_form_layout.setSpacing(8)
-
-        self.ssh_host_input = QLineEdit()
-        self.ssh_host_input.setPlaceholderText("SSH 主机")
-        self.ssh_host_input.setEnabled(False)
-        ssh_form_layout.addRow("SSH 主机:", self.ssh_host_input)
-
-        self.ssh_user_input = QLineEdit()
-        self.ssh_user_input.setPlaceholderText("SSH 用户名")
-        self.ssh_user_input.setEnabled(False)
-        ssh_form_layout.addRow("SSH 用户名:", self.ssh_user_input)
-
-        self.ssh_password_input = QLineEdit()
-        self.ssh_password_input.setPlaceholderText("SSH 密码")
-        self.ssh_password_input.setEchoMode(QLineEdit.Password)
-        self.ssh_password_input.setEnabled(False)
-        ssh_form_layout.addRow("SSH 密码:", self.ssh_password_input)
-
-        form_layout.addRow("", ssh_form_layout)
-
         layout.addLayout(form_layout)
 
         # 控制按钮
@@ -206,24 +157,8 @@ class ConnectionView(QWidget):
 
         layout.addLayout(btn_layout)
 
-        # 连接复选框状态变化
-        self.use_relay_checkbox.toggled.connect(self._on_relay_toggled)
-        self.use_ssh_deploy_checkbox.toggled.connect(self._on_ssh_deploy_toggled)
-
         group.setLayout(layout)
         return group
-
-    def _on_relay_toggled(self, checked: bool):
-        """中继服务器复选框切换"""
-        self.relay_host_input.setEnabled(checked)
-        self.relay_port_input.setEnabled(checked)
-        self.use_ssh_deploy_checkbox.setEnabled(checked)
-
-    def _on_ssh_deploy_toggled(self, checked: bool):
-        """SSH部署复选框切换"""
-        self.ssh_host_input.setEnabled(checked)
-        self.ssh_user_input.setEnabled(checked)
-        self.ssh_password_input.setEnabled(checked)
 
     def _copy_device_id(self):
         """复制设备ID"""
@@ -260,28 +195,13 @@ class ConnectionView(QWidget):
             QMessageBox.warning(self, "错误", "端口必须是数字")
             return
 
-        # 检查是否使用中继服务器
-        use_relay = self.use_relay_checkbox.isChecked()
-        use_ssh_deploy = self.use_ssh_deploy_checkbox.isChecked()
-
+        # 检查服务管理中是否有已启用的中继服务器
         relay_host = None
         relay_port = 5000
-        ssh_host = None
-        ssh_username = None
-        ssh_password = None
 
-        if use_relay:
-            relay_host = self.relay_host_input.text().strip()
-            relay_port = int(self.relay_port_input.text().strip() or "5000")
-
-            if use_ssh_deploy:
-                ssh_host = self.ssh_host_input.text().strip()
-                ssh_username = self.ssh_user_input.text().strip()
-                ssh_password = self.ssh_password_input.text()
-
-                if not all([ssh_host, ssh_username, ssh_password]):
-                    QMessageBox.warning(self, "错误", "请填写完整的 SSH 连接信息")
-                    return
+        if self.p2p_controller.relay_server:
+            relay_host, relay_port = self.p2p_controller.relay_server
+            self.add_log(f"使用已部署的中继服务器: {relay_host}:{relay_port}")
 
         # 执行连接（客户端模式）
         self.add_log(f"切换到客户端模式，连接到远程设备: {remote_device_id} ({remote_ip}:{remote_port})...")
@@ -293,11 +213,7 @@ class ConnectionView(QWidget):
             target_ip=remote_ip,
             target_port=remote_port,
             relay_host=relay_host,
-            relay_port=relay_port,
-            use_ssh_deploy=use_ssh_deploy,
-            ssh_host=ssh_host,
-            ssh_username=ssh_username,
-            ssh_password=ssh_password
+            relay_port=relay_port
         )
 
         if success:

@@ -39,42 +39,19 @@ class P2PController:
                          target_ip: str,
                          target_port: int,
                          relay_host: Optional[str] = None,
-                         relay_port: int = 5000,
-                         use_ssh_deploy: bool = False,
-                         ssh_host: Optional[str] = None,
-                         ssh_username: Optional[str] = None,
-                         ssh_password: Optional[str] = None) -> bool:
-        """以客户端模式连接"""
+                         relay_port: int = 5000) -> bool:
+        """以客户端模式连接
+
+        如果 relay_host 不为 None，则使用服务管理中已部署的中继服务器
+        """
         try:
             self._log("启动 P2P 客户端模式...")
             self.connection_mode = "client"
 
-            # 如果需要通过 SSH 部署中继服务器
-            if use_ssh_deploy and ssh_host and relay_host:
-                self._log(f"通过 SSH 部署中继服务器: {relay_host}:{relay_port}")
-
-                # 连接 SSH
-                self._log(f"连接 SSH: {ssh_username}@{ssh_host}")
-                self.sftp_client = SFTPClient(ssh_host, ssh_username, ssh_password, "/tmp")
-                self.sftp_client.connect()
-
-                # 部署中继服务器
-                self.relay_manager = RemoteRelayManager()
-                self.relay_manager.on_log = self._log
-
-                success = self.relay_manager.deploy_and_start(
-                    self.sftp_client.get_ssh_client(),
-                    relay_host,
-                    relay_port
-                )
-
-                if not success:
-                    self._log("✗ 中继服务器部署失败")
-                    return False
-
-                # 设置中继服务器地址
+            # 如果提供了中继服务器地址，使用它
+            if relay_host:
                 self.relay_server = (relay_host, relay_port)
-                self._log(f"✓ 中继服务器已就绪: {relay_host}:{relay_port}")
+                self._log(f"使用中继服务器: {relay_host}:{relay_port}")
 
             # 创建 P2P 客户端
             self.client = P2PClient()
