@@ -11,7 +11,6 @@ import struct
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGroupBox,
                              QLabel, QLineEdit, QPushButton,
                              QFormLayout, QMessageBox, QInputDialog)
-from PySide6.QtCore import Qt
 from typing import Optional
 
 
@@ -54,7 +53,9 @@ class ConnectionView(QWidget):
 
     def _get_cache_file_path(self) -> str:
         """获取缓存文件路径"""
-        cache_dir = os.path.join(os.path.expanduser("~"), ".remote_file")
+        # 使用项目resources目录
+        project_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        cache_dir = os.path.join(project_dir, "resources")
         os.makedirs(cache_dir, exist_ok=True)
         return os.path.join(cache_dir, "device_cache.json")
 
@@ -392,7 +393,6 @@ class ConnectionView(QWidget):
     def add_log(self, message: str):
         """添加日志 - 输出到控制台"""
         import datetime
-        import sys
         timestamp = datetime.datetime.now().strftime("%H:%M:%S")
         # 处理Windows GBK编码问题
         safe_message = message.encode('gbk', errors='ignore').decode('gbk')

@@ -80,6 +80,14 @@ class MainWindow(QWidget):
         self.connection_info_label.setStyleSheet("QLabel { color: #888; padding: 2px 10px; }")
         self.status_bar.addWidget(self.connection_info_label)
 
+        # 中继服务器分隔符
+        self.status_bar.addPermanentWidget(QLabel("|"))
+
+        # 中继服务器状态标签
+        self.relay_status_label = QLabel("中继: 未配置")
+        self.relay_status_label.setStyleSheet("QLabel { color: #888; padding: 2px 10px; }")
+        self.status_bar.addPermanentWidget(self.relay_status_label)
+
     def _show_about(self):
         """显示关于对话框"""
         QMessageBox.about(self, '关于远程文件管理器',
@@ -197,6 +205,15 @@ class MainWindow(QWidget):
     def _connect_controllers(self):
         """连接控制器之间的通信"""
         pass
+
+    def update_relay_status(self, connected: bool, host: str = None, port: int = None):
+        """更新中继服务器状态显示"""
+        if connected and host:
+            self.relay_status_label.setText(f"中继: {host}:{port}")
+            self.relay_status_label.setStyleSheet("QLabel { color: #51CF66; padding: 2px 10px; }")
+        else:
+            self.relay_status_label.setText("中继: 未配置")
+            self.relay_status_label.setStyleSheet("QLabel { color: #888; padding: 2px 10px; }")
 
     def closeEvent(self, event):
         """窗口关闭事件"""
