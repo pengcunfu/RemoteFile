@@ -5,11 +5,13 @@
 
 import uuid
 import socket
+import json
+import os
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGroupBox,
                              QLabel, QLineEdit, QPushButton,
-                             QFormLayout, QMessageBox)
+                             QFormLayout, QMessageBox, QInputDialog)
 from PySide6.QtCore import Qt
-from typing import Optional
+from typing import Optional, Dict
 
 
 class ConnectionView(QWidget):
@@ -26,6 +28,9 @@ class ConnectionView(QWidget):
 
         # 获取本机IP地址
         self.local_ip = self._get_local_ip()
+
+        # 设备地址缓存 {device_id: (ip, port)}
+        self.device_cache = self._load_device_cache()
 
         self.init_ui()
 
@@ -45,6 +50,32 @@ class ConnectionView(QWidget):
             return local_ip
         except:
             return "127.0.0.1"
+
+    def _get_cache_file_path(self) -> str:
+        """获取缓存文件路径"""
+        cache_dir = os.path.join(os.path.expanduser("~"), ".remote_file")
+        os.makedirs(cache_dir, exist_ok=True)
+        return os.path.join(cache_dir, "device_cache.json")
+
+    def _load_device_cache(self) -> dict:
+        """加载设备缓存"""
+        try:
+            cache_file = self._get_cache_file_path()
+            if os.path.exists(cache_file):
+                with open(cache_file, 'r', encoding='utf-8') as f:
+                    return json.load(f)
+        except Exception as e:
+            print(f"加载设备缓存失败: {e}")
+        return {}
+
+    def _save_device_cache(self):
+        """保存设备缓存"""
+        try:
+            cache_file = self._get_cache_file_path()
+            with open(cache_file, 'w', encoding='utf-8') as f:
+                json.dump(self.device_cache, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            print(f"保存设备缓存失败: {e}")
 
     def init_ui(self):
         """初始化UI"""
@@ -116,7 +147,7 @@ class ConnectionView(QWidget):
         layout.addLayout(status_layout)
 
         # 说明文字
-        info_label = QLabel("程序已自动启动服务端模式，等待他人连接。如需主动连接他人，请填写下方信息：")
+        info_label = QLabel("程序已自动启动服务端模式（监听端口 5001），等待他人连接。\n\n如需主动连接他人，请输入对方的设备 ID 和 IP 地址：")
         info_label.setWordWrap(True)
         info_label.setStyleSheet("QLabel { color: #888; font-size: 9pt; padding: 5px; }")
         layout.addWidget(info_label)
@@ -129,17 +160,6 @@ class ConnectionView(QWidget):
         self.remote_device_id_input = QLineEdit()
         self.remote_device_id_input.setPlaceholderText("例如: A1B2C3D4")
         form_layout.addRow("远程设备 ID:", self.remote_device_id_input)
-
-        # 远程IP地址
-        self.remote_ip_input = QLineEdit()
-        self.remote_ip_input.setPlaceholderText("例如: 192.168.1.100")
-        form_layout.addRow("远程 IP 地址:", self.remote_ip_input)
-
-        # 远程端口
-        self.remote_port_input = QLineEdit()
-        self.remote_port_input.setPlaceholderText("例如: 5001")
-        self.remote_port_input.setText("5001")
-        form_layout.addRow("远程端口:", self.remote_port_input)
 
         layout.addLayout(form_layout)
 
@@ -173,27 +193,46 @@ class ConnectionView(QWidget):
             QMessageBox.warning(self, "错误", "P2P 控制器未初始化")
             return
 
+        # 获取远程设备ID
+        remote_device_id = self.remote_device_id_input.text().strip()
+
+        if not remote_device_id:
+            QMessageBox.warning(self, "错误", "请输入远程设备 ID")
+            return
+
+        # 检查缓存中是否有该设备的信息
+        remote_ip = None
+        remote_port = 5001
+
+        if remote_device_id in self.device_cache:
+            remote_ip = self.device_cache[remote_device_id]['ip']
+            remote_port = self.device_cache[remote_device_id].get('port', 5001)
+            self.add_log(f"从缓存获取设备信息: {remote_device_id} -> {remote_ip}:{remote_port}")
+        else:
+            # 弹出对话框让用户输入IP地址
+            ip, ok = QInputDialog.getText(
+                self,
+                f"连接到设备 {remote_device_id}",
+                "请输入该设备的 IP 地址：\n(此信息将被保存，下次无需输入)",
+                text=""
+            )
+
+            if not ok or not ip.strip():
+                return
+
+            remote_ip = ip.strip()
+
+            # 保存到缓存
+            self.device_cache[remote_device_id] = {'ip': remote_ip, 'port': remote_port}
+            self._save_device_cache()
+            self.add_log(f"保存设备信息: {remote_device_id} -> {remote_ip}:{remote_port}")
+
         # 如果服务端模式正在运行，先停止
         if self.server_mode_active and self.p2p_controller.server:
             self.add_log("停止服务端模式，切换到客户端模式...")
             self.p2p_controller.server.stop()
             self.p2p_controller.server = None
             self.server_mode_active = False
-
-        # 获取远程设备信息
-        remote_device_id = self.remote_device_id_input.text().strip()
-        remote_ip = self.remote_ip_input.text().strip()
-        remote_port = self.remote_port_input.text().strip()
-
-        if not all([remote_device_id, remote_ip, remote_port]):
-            QMessageBox.warning(self, "错误", "请填写完整的远程设备信息")
-            return
-
-        try:
-            remote_port = int(remote_port)
-        except ValueError:
-            QMessageBox.warning(self, "错误", "端口必须是数字")
-            return
 
         # 检查服务管理中是否有已启用的中继服务器
         relay_host = None
@@ -226,9 +265,21 @@ class ConnectionView(QWidget):
                 self.main_window._update_connection_status(True, self.p2p_controller.client)
         else:
             self.add_log("✗ 连接失败")
+            # 连接失败时，从缓存中移除该设备，让用户重新输入
+            if remote_device_id in self.device_cache:
+                del self.device_cache[remote_device_id]
+                self._save_device_cache()
+                QMessageBox.warning(
+                    self,
+                    "连接失败",
+                    f"无法连接到设备 {remote_device_id}\n\n"
+                    f"已清除该设备的缓存信息，请检查IP地址是否正确后重试。"
+                )
+            else:
+                QMessageBox.warning(self, "连接失败", "无法连接到远程设备，请检查IP地址是否正确")
+
             # 连接失败后重新启动服务端模式
             self._start_server_mode()
-            QMessageBox.warning(self, "连接失败", "无法连接到远程设备，请检查网络和配置")
 
     def _on_disconnect_clicked(self):
         """断开连接"""
