@@ -6,11 +6,9 @@ from PySide6.QtCore import Qt
 
 from .file_manager_view import FileManagerView
 from .clipboard_view import ClipboardView
-from .components.terminal import AdvancedTerminal
 from .connect_dialog import ConnectDialog
 from ..controllers.sftp_controller import SFTPController
 from ..controllers.clipboard_controller import ClipboardController
-from ..controllers.terminal_controller import TerminalController
 
 class MainWindow(QWidget):
     """主窗口"""
@@ -24,7 +22,6 @@ class MainWindow(QWidget):
         # 初始化控制器
         self.sftp_controller = SFTPController()
         self.clipboard_controller = ClipboardController()
-        self.terminal_controller = TerminalController()
         
           
         # 初始化UI
@@ -106,7 +103,7 @@ class MainWindow(QWidget):
         QMessageBox.about(self, '关于远程文件管理器',
                          '远程文件管理器 v2.0\n\n'
                          '一个功能强大的远程文件管理工具\n'
-                         '支持SFTP文件传输、终端命令执行、剪贴板监听等功能\n\n'
+                         '支持SFTP文件传输、剪贴板监听等功能\n\n'
                          '作者: RemoteFile Team')
 
     def _init_ui(self):
@@ -121,7 +118,6 @@ class MainWindow(QWidget):
         # 创建各个视图
         self.file_manager_view = FileManagerView()
         self.clipboard_view = ClipboardView()
-        self.terminal_view = AdvancedTerminal()
 
         # 连接视图和控制器
         self._connect_views_to_controllers()
@@ -129,7 +125,6 @@ class MainWindow(QWidget):
         # 添加选项卡
         self.tab_widget.addTab(self.file_manager_view, "文件管理")
         self.tab_widget.addTab(self.clipboard_view, "剪贴板监听")
-        self.tab_widget.addTab(self.terminal_view, "终端")
 
         layout.addWidget(self.tab_widget)
         self.setLayout(layout)
@@ -149,19 +144,13 @@ class MainWindow(QWidget):
         self.clipboard_view.stop_btn.clicked.connect(self.clipboard_controller.stop_monitoring)
         self.clipboard_view.clear_btn.clicked.connect(self.clipboard_controller.clear_history)
         self.clipboard_view.save_btn.clicked.connect(lambda: self.clipboard_controller.save_history(self))
-        
-        # 连接终端视图 - 使用新的高级终端组件
-        self.terminal_view.set_terminal_controller(self.terminal_controller)
-        
+
         # 设置控制器回调
         self.sftp_controller.on_log = self.file_manager_view.add_log
         self.sftp_controller.on_files_updated = self._update_file_list
         
         self.clipboard_controller.on_status_changed = self.clipboard_view.update_status
         self.clipboard_controller.on_history_updated = self.clipboard_view.update_history
-        
-        self.terminal_controller.on_output = self.terminal_view.append_output
-        self.terminal_controller.on_status_changed = self.terminal_view.update_status
 
     def _on_connect_clicked(self):
         """连接按钮点击事件 - 显示连接对话框"""
@@ -209,11 +198,7 @@ class MainWindow(QWidget):
 
     def _connect_controllers(self):
         """连接控制器之间的通信"""
-        # 当SFTP连接成功时，更新终端控制器
-        def on_sftp_connected(sftp_client):
-            self.terminal_controller.set_sftp_client(sftp_client)
-        
-        self.sftp_controller.on_connected = on_sftp_connected
+        pass
 
     def closeEvent(self, event):
         """窗口关闭事件"""
