@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from .clipboard_sync_view import ClipboardSyncView
 from .p2p_transfer_view import P2PTransferView
 from .service_manager_view import ServiceManagerView
+from .connection_view import ConnectionView
 
 class MainWindow(QWidget):
     """主窗口"""
@@ -100,6 +101,7 @@ class MainWindow(QWidget):
         self.tab_widget = QTabWidget()
 
         # 创建各个视图
+        self.connection_view = ConnectionView()
         self.clipboard_sync_view = ClipboardSyncView()
         self.p2p_transfer_view = P2PTransferView()
         self.service_manager_view = ServiceManagerView()
@@ -108,6 +110,7 @@ class MainWindow(QWidget):
         self._connect_views_to_controllers()
 
         # 添加选项卡
+        self.tab_widget.addTab(self.connection_view, "连接管理")
         self.tab_widget.addTab(self.p2p_transfer_view, "P2P 文件传输")
         self.tab_widget.addTab(self.clipboard_sync_view, "剪贴板同步")
         self.tab_widget.addTab(self.service_manager_view, "服务管理")
@@ -117,12 +120,18 @@ class MainWindow(QWidget):
 
     def _connect_views_to_controllers(self):
         """连接视图和控制器"""
-        # 连接 P2P 传输视图和剪贴板同步视图，共享同一个 P2P 控制器
-        self.clipboard_sync_view.set_p2p_controller(self.p2p_transfer_view.p2p_controller)
+        # 所有视图共享同一个 P2P 控制器（使用 P2P 传输视图的控制器）
+        p2p_controller = self.p2p_transfer_view.p2p_controller
 
-        # 当 P2P 连接状态改变时，更新剪贴板同步视图的状态
-        if self.p2p_transfer_view.p2p_controller:
-            self.p2p_transfer_view.p2p_controller.on_connected = self._on_p2p_connected
+        # 连接管理视图
+        self.connection_view.set_p2p_controller(p2p_controller)
+
+        # 剪贴板同步视图
+        self.clipboard_sync_view.set_p2p_controller(p2p_controller)
+
+        # 当 P2P 连接状态改变时，更新各个视图的状态
+        if p2p_controller:
+            p2p_controller.on_connected = self._on_p2p_connected
 
     def _on_p2p_connected(self, client):
         """P2P 连接成功回调"""
