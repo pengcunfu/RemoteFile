@@ -43,9 +43,9 @@ class RelayServer:
             self.running = True
 
             print("=" * 60)
-            print(f"🚀 P2P 中继服务器启动")
-            print(f"📍 监听地址: {self.host}:{self.port}")
-            print(f"🕐 启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+            print(f"[START] P2P Relay Server Started")
+            print(f"[ADDR] Listening: {self.host}:{self.port}")
+            print(f"[TIME] {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
             print("=" * 60)
 
             # 启动接收线程
@@ -61,7 +61,7 @@ class RelayServer:
             stats_thread.start()
 
         except Exception as e:
-            print(f"❌ 启动失败: {e}")
+            print(f"[ERROR] Start failed: {e}")
 
     def _receive_loop(self):
         """接收循环"""
@@ -78,7 +78,7 @@ class RelayServer:
                 continue
             except Exception as e:
                 if self.running:
-                    print(f"❌ 接收错误: {e}")
+                    print(f"[ERROR] Receive error: {e}")
 
     def _handle_message(self, data: bytes, addr: Tuple[str, int]):
         """处理消息"""
@@ -97,7 +97,7 @@ class RelayServer:
             self._handle_text_command(message, addr)
 
         except Exception as e:
-            print(f"⚠️  处理消息错误: {e}")
+            print(f"[WARN] Handle message error: {e}")
 
     def _handle_protocol_message(self, msg_dict: Dict, addr: Tuple[str, int]):
         """处理协议消息"""
@@ -111,7 +111,7 @@ class RelayServer:
                 target_addr = self.peers[target_peer_id]
                 self.server_socket.sendto(data, target_addr)
                 self.stats["bytes_transferred"] += len(data)
-                print(f"📨 转发: {addr} -> {target_addr}")
+                print(f"[RELAY] Forward: {addr} -> {target_addr}")
 
         elif msg_type == "REGISTER":
             # 对等端注册
@@ -119,7 +119,7 @@ class RelayServer:
             self.peers[peer_id] = addr
             self.stats["total_connections"] += 1
             self.stats["active_connections"] += 1
-            print(f"✓ 对等端注册: {peer_id} -> {addr}")
+            print(f"[REGISTER] Peer registered: {peer_id} -> {addr}")
 
             # 发送确认
             response = self._create_message("REGISTERED", {"peer_id": peer_id})
@@ -136,13 +136,13 @@ class RelayServer:
                     "ip": peer_addr[0],
                     "port": peer_addr[1]
                 })
-                print(f"🔍 查询设备: {device_id} -> {peer_addr}")
+                print(f"[QUERY] Device found: {device_id} -> {peer_addr}")
             else:
                 response = self._create_message("QUERY_RESPONSE", {
                     "found": False,
                     "device_id": device_id
                 })
-                print(f"⚠️  设备未找到: {device_id}")
+                print(f"[QUERY] Device not found: {device_id}")
 
             self.server_socket.sendto(response, addr)
 
@@ -156,7 +156,7 @@ class RelayServer:
                 self.peers[peer_id] = addr
                 self.stats["total_connections"] += 1
                 self.stats["active_connections"] += 1
-                print(f"✓ 对等端注册: {peer_id} -> {addr}")
+                print(f"[REGISTER] Peer registered: {peer_id} -> {addr}")
 
                 # 发送确认
                 response = f"REGISTERED:{peer_id}".encode()
@@ -169,13 +169,13 @@ class RelayServer:
                 target_peer_id = parts[1]
                 if target_peer_id in self.peers:
                     target_addr = self.peers[target_peer_id]
-                    print(f"🔗 转发连接请求: {addr} -> {target_addr}")
+                    print(f"[CONNECT] Forward connection: {addr} -> {target_addr}")
 
                     # 通知目标对等端
                     forward_msg = f"INCOMING:{addr[0]}:{addr[1]}".encode()
                     self.server_socket.sendto(forward_msg, target_addr)
                 else:
-                    print(f"⚠️  目标对等端不存在: {target_peer_id}")
+                    print(f"[WARN] Target peer not found: {target_peer_id}")
 
         elif message == "PING":
             # 心跳检测
@@ -217,12 +217,12 @@ class RelayServer:
                     if peer_id in self.peers:
                         del self.peers[peer_id]
                         self.stats["active_connections"] -= 1
-                        print(f"🗑️  清理过期对等端: {peer_id}")
+                        print(f"[CLEANUP] Expired peer: {peer_id}")
 
                 threading.Event().wait(60)  # 每分钟检查一次
 
             except Exception as e:
-                print(f"⚠️  清理错误: {e}")
+                print(f"[WARN] Cleanup error: {e}")
 
     def _stats_loop(self):
         """统计信息循环"""
@@ -231,22 +231,22 @@ class RelayServer:
                 threading.Event().wait(300)  # 每 5 分钟输出一次
                 if self.running:
                     print("\n" + "=" * 60)
-                    print("📊 服务器统计")
-                    print(f"   总连接数: {self.stats['total_connections']}")
-                    print(f"   活跃连接: {self.stats['active_connections']}")
-                    print(f"   转发字节数: {self.stats['bytes_transferred']:,}")
-                    print(f"   注册对等端: {len(self.peers)}")
+                    print("[STATS] Server Statistics")
+                    print(f"   Total connections: {self.stats['total_connections']}")
+                    print(f"   Active connections: {self.stats['active_connections']}")
+                    print(f"   Bytes transferred: {self.stats['bytes_transferred']:,}")
+                    print(f"   Registered peers: {len(self.peers)}")
                     print("=" * 60 + "\n")
             except Exception as e:
-                print(f"⚠️  统计错误: {e}")
+                print(f"[WARN] Stats error: {e}")
 
     def stop(self):
-        """停止服务器"""
-        print("\n🛑 正在停止服务器...")
+        """Stop server"""
+        print("\n[STOP] Stopping server...")
         self.running = False
         if self.server_socket:
             self.server_socket.close()
-        print("✓ 服务器已停止")
+        print("[STOP] Server stopped")
 
 
 def main():

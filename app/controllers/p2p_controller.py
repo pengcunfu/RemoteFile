@@ -13,6 +13,10 @@ from ..models.sftp_client import SFTPClient
 class P2PController:
     """P2P 连接控制器"""
 
+    # 硬编码的中继服务器地址 - 方便在不同电脑测试
+    DEFAULT_RELAY_HOST = "192.168.1.4"
+    DEFAULT_RELAY_PORT = 5000
+
     def __init__(self):
         self.client: Optional[P2PClient] = None
         self.server: Optional[P2PServerClient] = None
@@ -21,7 +25,8 @@ class P2PController:
 
         # 连接信息
         self.connection_mode: str = ""  # "client" 或 "server"
-        self.relay_server: Optional[tuple] = None
+        # 默认使用硬编码的中继服务器
+        self.relay_server: Optional[tuple] = (self.DEFAULT_RELAY_HOST, self.DEFAULT_RELAY_PORT)
 
         # 回调函数
         self.on_log: Optional[Callable[[str], None]] = None
