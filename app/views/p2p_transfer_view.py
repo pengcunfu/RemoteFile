@@ -24,10 +24,6 @@ class P2PTransferView(QWidget):
         layout.setContentsMargins(15, 15, 15, 15)
         layout.setSpacing(15)
 
-        # 连接状态显示
-        status_group = self._create_status_group()
-        layout.addWidget(status_group)
-
         # 文件上传区域
         upload_group = self._create_upload_group()
         layout.addWidget(upload_group)
@@ -41,20 +37,8 @@ class P2PTransferView(QWidget):
         self.setLayout(layout)
 
     def _create_status_group(self) -> QGroupBox:
-        """创建状态显示组"""
-        group = QGroupBox("连接状态")
-        layout = QVBoxLayout()
-
-        self.status_label = QLabel("未连接")
-        self.status_label.setStyleSheet("QLabel { color: #FF6B6B; font-size: 12pt; font-weight: bold; }")
-        layout.addWidget(self.status_label)
-
-        self.info_label = QLabel("请先在「连接管理」选项卡中建立连接")
-        self.info_label.setStyleSheet("QLabel { color: #888; font-size: 10pt; }")
-        layout.addWidget(self.info_label)
-
-        group.setLayout(layout)
-        return group
+        """创建状态显示组 - 已移除，状态显示在主窗口状态栏"""
+        pass
 
     def _create_upload_group(self) -> QGroupBox:
         """创建上传组"""
@@ -178,20 +162,12 @@ class P2PTransferView(QWidget):
         )
 
         if has_connection:
-            self.status_label.setText("已连接")
-            self.status_label.setStyleSheet("QLabel { color: #51CF66; font-size: 12pt; font-weight: bold; }")
-            self.info_label.setText("可以传输文件")
-
             # 启用按钮
             if hasattr(self, 'local_file_path'):
                 self.upload_btn.setEnabled(True)
             if hasattr(self, 'local_save_path'):
                 self.download_btn.setEnabled(True)
         else:
-            self.status_label.setText("未连接")
-            self.status_label.setStyleSheet("QLabel { color: #FF6B6B; font-size: 12pt; font-weight: bold; }")
-            self.info_label.setText("请先在「连接管理」选项卡中建立连接")
-
             self.upload_btn.setEnabled(False)
             self.download_btn.setEnabled(False)
 

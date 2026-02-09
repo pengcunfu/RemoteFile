@@ -19,6 +19,7 @@ class ConnectionView(QWidget):
         super().__init__()
         self.p2p_controller = None
         self.server_mode_active = False  # 服务端模式是否已启动
+        self.main_window = None  # 主窗口引用
 
         # 生成唯一设备ID
         self.device_id = self._generate_device_id()
@@ -303,6 +304,10 @@ class ConnectionView(QWidget):
             self.add_log("✓ 连接成功!")
             self.connect_btn.setEnabled(False)
             self.disconnect_btn.setEnabled(True)
+
+            # 通知主窗口更新连接状态
+            if self.main_window:
+                self.main_window._update_connection_status(True, self.p2p_controller.client)
         else:
             self.add_log("✗ 连接失败")
             # 连接失败后重新启动服务端模式
@@ -316,6 +321,10 @@ class ConnectionView(QWidget):
             self.add_log("已断开连接")
             self.connect_btn.setEnabled(True)
             self.disconnect_btn.setEnabled(False)
+
+            # 通知主窗口更新连接状态
+            if self.main_window:
+                self.main_window._update_connection_status(False)
 
             # 断开后重新启动服务端模式
             self._start_server_mode()
