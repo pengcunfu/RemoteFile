@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 
 from .file_manager_view import FileManagerView
 from .clipboard_view import ClipboardView
+from .p2p_transfer_view import P2PTransferView
 from .service_manager_view import ServiceManagerView
 from .connect_dialog import ConnectDialog
 from ..controllers.sftp_controller import SFTPController
@@ -142,13 +143,15 @@ class MainWindow(QWidget):
         # 创建各个视图
         self.file_manager_view = FileManagerView()
         self.clipboard_view = ClipboardView()
+        self.p2p_transfer_view = P2PTransferView()
         self.service_manager_view = ServiceManagerView()
 
         # 连接视图和控制器
         self._connect_views_to_controllers()
 
         # 添加选项卡
-        self.tab_widget.addTab(self.file_manager_view, "文件管理")
+        self.tab_widget.addTab(self.file_manager_view, "SFTP 文件管理")
+        self.tab_widget.addTab(self.p2p_transfer_view, "P2P 文件传输")
         self.tab_widget.addTab(self.clipboard_view, "剪贴板监听")
         self.tab_widget.addTab(self.service_manager_view, "服务管理")
 
