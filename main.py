@@ -1,9 +1,10 @@
 import sys
 import json
 import os
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog
 from PySide6.QtCore import Qt
 from app.views.main_window import MainWindow
+from app.views.connection_dialog import ConnectionDialog
 
 
 class RelayConfig:
@@ -60,20 +61,44 @@ class RemoteFileApp:
         # 加载中继服务器配置
         self.relay_config = RelayConfig()
 
-        self.main_window = MainWindow()
-
         # 设置应用程序属性
         self.app.setApplicationName("远程文件管理器")
         self.app.setApplicationVersion("2.0")
         self.app.setOrganizationName("RemoteFile")
 
+        # 先创建主窗口但不显示
+        self.main_window = MainWindow()
+
         # 自动连接中继服务器
         self._auto_connect_relay()
-    
+
     def run(self):
         """运行应用程序"""
-        self.main_window.show()
-        return self.app.exec()
+        # 先显示连接对话框
+        connection_dialog = ConnectionDialog()
+
+        # 设置P2P控制器
+        p2p_controller = self.main_window.p2p_transfer_view.p2p_controller
+        connection_dialog.set_p2p_controller(p2p_controller)
+        connection_dialog.main_window = self.main_window
+
+        # 设置对话框中的中继服务器
+        relay_server = self.relay_config.get_relay_server()
+        if relay_server:
+            p2p_controller.relay_server = relay_server
+
+        # 显示对话框并等待用户操作
+        dialog_result = connection_dialog.exec()
+
+        # 如果用户点击退出按钮或关闭对话框（且未成功连接），则退出程序
+        if dialog_result == QDialog.DialogCode.Accepted:
+            # 连接成功，显示主窗口
+            self.main_window.show()
+            return self.app.exec()
+        else:
+            # 用户选择退出，直接退出程序
+            print("用户取消连接，退出程序")
+            return 0
 
     def _auto_connect_relay(self):
         """自动连接中继服务器"""

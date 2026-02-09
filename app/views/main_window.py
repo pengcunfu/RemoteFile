@@ -6,7 +6,6 @@ from PySide6.QtCore import Qt
 
 from .clipboard_sync_view import ClipboardSyncView
 from .p2p_transfer_view import P2PTransferView
-from .connection_view import ConnectionView
 
 class MainWindow(QWidget):
     """主窗口"""
@@ -105,13 +104,11 @@ class MainWindow(QWidget):
         # 创建选项卡
         self.tab_widget = QTabWidget()
 
-        # 创建各个视图
-        self.connection_view = ConnectionView()
+        # 创建各个视图（不再需要连接管理视图，因为它现在是对话框）
         self.clipboard_sync_view = ClipboardSyncView()
         self.p2p_transfer_view = P2PTransferView()
 
-        # 添加选项卡
-        self.tab_widget.addTab(self.connection_view, "连接管理")
+        # 添加选项卡（只有P2P文件传输和剪贴板同步）
         self.tab_widget.addTab(self.p2p_transfer_view, "P2P 文件传输")
         self.tab_widget.addTab(self.clipboard_sync_view, "剪贴板同步")
 
@@ -126,10 +123,6 @@ class MainWindow(QWidget):
         """连接视图和控制器"""
         # 所有视图共享同一个 P2P 控制器（使用 P2P 传输视图的控制器）
         p2p_controller = self.p2p_transfer_view.p2p_controller
-
-        # 连接管理视图 - 设置主窗口引用
-        self.connection_view.set_p2p_controller(p2p_controller)
-        self.connection_view.main_window = self
 
         # 剪贴板同步视图
         self.clipboard_sync_view.set_p2p_controller(p2p_controller)
@@ -172,8 +165,8 @@ class MainWindow(QWidget):
                 self.connection_info_label.setText("已连接到对等端")
 
             # 启用 P2P 文件传输和剪贴板同步 Tab
-            self.tab_widget.setTabEnabled(1, True)  # P2P 文件传输
-            self.tab_widget.setTabEnabled(2, True)  # 剪贴板同步
+            self.tab_widget.setTabEnabled(0, True)  # P2P 文件传输
+            self.tab_widget.setTabEnabled(1, True)  # 剪贴板同步
         else:
             # 未连接
             self.connection_status_label.setText("未连接")
@@ -181,12 +174,12 @@ class MainWindow(QWidget):
             self.connection_info_label.setText("请先在「连接管理」建立连接")
 
             # 禁用 P2P 文件传输和剪贴板同步 Tab
-            self.tab_widget.setTabEnabled(1, False)  # P2P 文件传输
-            self.tab_widget.setTabEnabled(2, False)  # 剪贴板同步
+            self.tab_widget.setTabEnabled(0, False)  # P2P 文件传输
+            self.tab_widget.setTabEnabled(1, False)  # 剪贴板同步
 
-            # 如果当前在这两个Tab上，切换到连接管理Tab
+            # 如果当前在这两个Tab上，切换到第一个Tab
             current_index = self.tab_widget.currentIndex()
-            if current_index in [1, 2]:
+            if current_index in [0, 1]:
                 self.tab_widget.setCurrentIndex(0)
 
     def _on_connect_clicked(self):
