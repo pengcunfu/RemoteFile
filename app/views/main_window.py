@@ -6,7 +6,6 @@ from PySide6.QtCore import Qt
 
 from .clipboard_sync_view import ClipboardSyncView
 from .p2p_transfer_view import P2PTransferView
-from .service_manager_view import ServiceManagerView
 from .connection_view import ConnectionView
 
 class MainWindow(QWidget):
@@ -50,29 +49,6 @@ class MainWindow(QWidget):
         exit_action.setStatusTip('退出应用程序')
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
-
-        # 服务菜单
-        service_menu = menubar.addMenu('服务(&S)')
-
-        # 部署中继服务器
-        deploy_action = QAction('部署中继服务器(&D)', self)
-        deploy_action.setStatusTip('在远程服务器上部署中继服务')
-        deploy_action.triggered.connect(self._on_deploy_relay)
-        service_menu.addAction(deploy_action)
-
-        service_menu.addSeparator()
-
-        # 查看服务状态
-        status_action = QAction('查看服务状态(&T)', self)
-        status_action.setStatusTip('查看中继服务器运行状态')
-        status_action.triggered.connect(self._on_service_status)
-        service_menu.addAction(status_action)
-
-        # 停止中继服务
-        stop_service_action = QAction('停止中继服务(&S)', self)
-        stop_service_action.setStatusTip('停止远程中继服务器')
-        stop_service_action.triggered.connect(self._on_stop_service)
-        service_menu.addAction(stop_service_action)
 
         # 帮助菜单
         help_menu = menubar.addMenu('帮助(&H)')
@@ -125,13 +101,11 @@ class MainWindow(QWidget):
         self.connection_view = ConnectionView()
         self.clipboard_sync_view = ClipboardSyncView()
         self.p2p_transfer_view = P2PTransferView()
-        self.service_manager_view = ServiceManagerView()
 
         # 添加选项卡
         self.tab_widget.addTab(self.connection_view, "连接管理")
         self.tab_widget.addTab(self.p2p_transfer_view, "P2P 文件传输")
         self.tab_widget.addTab(self.clipboard_sync_view, "剪贴板同步")
-        self.tab_widget.addTab(self.service_manager_view, "服务管理")
 
         layout.addWidget(self.tab_widget)
         layout.addWidget(self.status_bar)
@@ -223,23 +197,6 @@ class MainWindow(QWidget):
     def _connect_controllers(self):
         """连接控制器之间的通信"""
         pass
-
-    def _on_deploy_relay(self):
-        """部署中继服务器菜单项"""
-        # 切换到服务管理选项卡
-        self.tab_widget.setCurrentWidget(self.service_manager_view)
-
-    def _on_service_status(self):
-        """查看服务状态菜单项"""
-        # 切换到服务管理选项卡并检查状态
-        self.tab_widget.setCurrentWidget(self.service_manager_view)
-        self.service_manager_view._on_check_status_clicked()
-
-    def _on_stop_service(self):
-        """停止服务菜单项"""
-        # 切换到服务管理选项卡并停止服务
-        self.tab_widget.setCurrentWidget(self.service_manager_view)
-        self.service_manager_view._on_stop_clicked()
 
     def closeEvent(self, event):
         """窗口关闭事件"""
