@@ -42,47 +42,12 @@ class MainWindow(QWidget):
         # 文件菜单
         file_menu = menubar.addMenu('文件(&F)')
 
-        # 连接菜单项
-        connect_action = QAction('连接服务器(&C)', self)
-        connect_action.setShortcut('Ctrl+C')
-        connect_action.setStatusTip('连接到SFTP服务器')
-        connect_action.triggered.connect(self._on_connect_clicked)
-        file_menu.addAction(connect_action)
-
-        file_menu.addSeparator()
-
-        # 上传文件
-        upload_action = QAction('上传文件(&U)', self)
-        upload_action.setShortcut('Ctrl+U')
-        upload_action.setStatusTip('上传文件到服务器')
-        upload_action.triggered.connect(self._on_upload_clicked)
-        file_menu.addAction(upload_action)
-
-        file_menu.addSeparator()
-
         # 退出
         exit_action = QAction('退出(&X)', self)
         exit_action.setShortcut('Ctrl+Q')
         exit_action.setStatusTip('退出应用程序')
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
-
-        # 编辑菜单
-        edit_menu = menubar.addMenu('编辑(&E)')
-
-        # 刷新
-        refresh_action = QAction('刷新(&R)', self)
-        refresh_action.setShortcut('F5')
-        refresh_action.setStatusTip('刷新文件列表')
-        refresh_action.triggered.connect(self.sftp_controller.refresh_files)
-        edit_menu.addAction(refresh_action)
-
-        # 返回上级目录
-        parent_action = QAction('返回上级目录(&P)', self)
-        parent_action.setShortcut('Backspace')
-        parent_action.setStatusTip('返回上级目录')
-        parent_action.triggered.connect(self.sftp_controller.go_to_parent_dir)
-        edit_menu.addAction(parent_action)
 
         # 服务菜单
         service_menu = menubar.addMenu('服务(&S)')
@@ -123,8 +88,8 @@ class MainWindow(QWidget):
         """显示关于对话框"""
         QMessageBox.about(self, '关于远程文件管理器',
                          '远程文件管理器 v2.0\n\n'
-                         '一个功能强大的远程文件管理工具\n'
-                         '支持SFTP文件传输、剪贴板监听等功能\n\n'
+                         '一个功能强大的 P2P 文件传输工具\n'
+                         '支持 P2P 文件传输、剪贴板监听等功能\n\n'
                          '作者: RemoteFile Team')
 
     def _init_ui(self):
