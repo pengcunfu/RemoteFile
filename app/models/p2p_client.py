@@ -27,6 +27,9 @@ class MessageType(Enum):
     EXEC_COMMAND = "EXEC_COMMAND"
     COMMAND_OUTPUT = "COMMAND_OUTPUT"
 
+    # 剪贴板同步
+    CLIPBOARD_SYNC = "CLIPBOARD_SYNC"
+
     # 控制消息
     HELLO = "HELLO"
     ACK = "ACK"
@@ -60,6 +63,7 @@ class P2PClient:
         self.on_connected: Optional[Callable] = None
         self.on_disconnected: Optional[Callable] = None
         self.on_file_received: Optional[Callable] = None
+        self.on_clipboard_received: Optional[Callable[[str], None]] = None
 
     def log(self, message: str):
         """记录日志"""
@@ -210,6 +214,13 @@ class P2PClient:
                 if is_complete and self.on_file_received:
                     self.on_file_received(filename, file_data)
 
+            elif msg_type == MessageType.CLIPBOARD_SYNC:
+                # 处理剪贴板同步消息
+                clipboard_data = data.get('data', '')
+                self.log(f"收到剪贴板数据: {len(clipboard_data)} 字节")
+                if self.on_clipboard_received:
+                    self.on_clipboard_received(clipboard_data)
+
             elif msg_type == MessageType.ACK:
                 self.log("收到确认")
 
@@ -301,6 +312,13 @@ class P2PClient:
         return self._send_message(
             MessageType.EXEC_COMMAND,
             {"command": command}
+        )
+
+    def send_clipboard_data(self, text: str) -> bool:
+        """发送剪贴板数据"""
+        return self._send_message(
+            MessageType.CLIPBOARD_SYNC,
+            {"data": text}
         )
 
     def close(self):

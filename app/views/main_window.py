@@ -4,10 +4,9 @@ from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QTabWidget,
 from PySide6.QtGui import QGuiApplication, QAction
 from PySide6.QtCore import Qt
 
-from .clipboard_view import ClipboardView
+from .clipboard_sync_view import ClipboardSyncView
 from .p2p_transfer_view import P2PTransferView
 from .service_manager_view import ServiceManagerView
-from ..controllers.clipboard_controller import ClipboardController
 
 class MainWindow(QWidget):
     """主窗口"""
@@ -19,7 +18,6 @@ class MainWindow(QWidget):
         self.setMinimumSize(1000, 600)
         
         # 初始化控制器
-        self.clipboard_controller = ClipboardController()
         
           
         # 初始化UI
@@ -89,7 +87,7 @@ class MainWindow(QWidget):
         QMessageBox.about(self, '关于远程文件管理器',
                          '远程文件管理器 v2.0\n\n'
                          '一个功能强大的 P2P 文件传输工具\n'
-                         '支持 P2P 文件传输、剪贴板监听等功能\n\n'
+                         '支持 P2P 文件传输、剪贴板同步等功能\n\n'
                          '作者: RemoteFile Team')
 
     def _init_ui(self):
@@ -102,7 +100,7 @@ class MainWindow(QWidget):
         self.tab_widget = QTabWidget()
 
         # 创建各个视图
-        self.clipboard_view = ClipboardView()
+        self.clipboard_sync_view = ClipboardSyncView()
         self.p2p_transfer_view = P2PTransferView()
         self.service_manager_view = ServiceManagerView()
 
@@ -111,7 +109,7 @@ class MainWindow(QWidget):
 
         # 添加选项卡
         self.tab_widget.addTab(self.p2p_transfer_view, "P2P 文件传输")
-        self.tab_widget.addTab(self.clipboard_view, "剪贴板监听")
+        self.tab_widget.addTab(self.clipboard_sync_view, "剪贴板同步")
         self.tab_widget.addTab(self.service_manager_view, "服务管理")
 
         layout.addWidget(self.tab_widget)
@@ -119,15 +117,20 @@ class MainWindow(QWidget):
 
     def _connect_views_to_controllers(self):
         """连接视图和控制器"""
-        # 连接剪贴板视图
-        self.clipboard_view.start_btn.clicked.connect(self.clipboard_controller.start_monitoring)
-        self.clipboard_view.stop_btn.clicked.connect(self.clipboard_controller.stop_monitoring)
-        self.clipboard_view.clear_btn.clicked.connect(self.clipboard_controller.clear_history)
-        self.clipboard_view.save_btn.clicked.connect(lambda: self.clipboard_controller.save_history(self))
+        # 连接 P2P 传输视图和剪贴板同步视图，共享同一个 P2P 控制器
+        self.clipboard_sync_view.set_p2p_controller(self.p2p_transfer_view.p2p_controller)
 
-        # 设置控制器回调
-        self.clipboard_controller.on_status_changed = self.clipboard_view.update_status
-        self.clipboard_controller.on_history_updated = self.clipboard_view.update_history
+        # 当 P2P 连接状态改变时，更新剪贴板同步视图的状态
+        if self.p2p_transfer_view.p2p_controller:
+            self.p2p_transfer_view.p2p_controller.on_connected = self._on_p2p_connected
+
+    def _on_p2p_connected(self, client):
+        """P2P 连接成功回调"""
+        # 通知剪贴板同步视图连接状态
+        if hasattr(client, 'peer_id'):
+            self.clipboard_sync_view.set_connected(True, client.peer_id)
+        else:
+            self.clipboard_sync_view.set_connected(True, "已连接")
 
     def _on_connect_clicked(self):
         """连接按钮点击事件 - 保留以便菜单使用"""
@@ -170,9 +173,6 @@ class MainWindow(QWidget):
 
     def closeEvent(self, event):
         """窗口关闭事件"""
-        # 停止剪贴板监听
-        self.clipboard_controller.stop_monitoring()
-
         event.accept()
 
 

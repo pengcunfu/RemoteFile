@@ -27,6 +27,7 @@ class P2PController:
         self.on_log: Optional[Callable[[str], None]] = None
         self.on_connected: Optional[Callable] = None
         self.on_files_updated: Optional[Callable[[List[Dict[str, Any]]], None]] = None
+        self.on_clipboard_received: Optional[Callable[[str], None]] = None
 
     def _log(self, message: str):
         """记录日志"""
@@ -79,6 +80,7 @@ class P2PController:
             self.client = P2PClient()
             self.client.on_log = self._log
             self.client.on_connected = self._on_connected
+            self.client.on_clipboard_received = self._on_clipboard_received
 
             # 连接到对等端
             self._log(f"连接到对等端: {peer_id} ({target_ip}:{target_port})")
@@ -204,6 +206,12 @@ class P2PController:
         self._log("✓ P2P 连接已建立")
         if self.on_connected:
             self.on_connected(self.client if self.client else self.server)
+
+    def _on_clipboard_received(self, data: str):
+        """剪贴板数据接收回调"""
+        self._log(f"收到剪贴板数据: {len(data)} 字节")
+        if self.on_clipboard_received:
+            self.on_clipboard_received(data)
 
     def list_files(self, path: str = ".") -> bool:
         """列出文件"""
