@@ -148,9 +148,14 @@ class MainWindow(QWidget):
 
         # 通知剪贴板同步视图连接状态
         if hasattr(client, 'peer_id'):
-            self.clipboard_sync_view.set_connected(True, client.peer_id)
+            peer_id = client.peer_id
+            self.clipboard_sync_view.set_connected(True, peer_id)
         else:
-            self.clipboard_sync_view.set_connected(True, "已连接")
+            peer_id = "已连接"
+            self.clipboard_sync_view.set_connected(True, peer_id)
+
+        # 通知 P2P 传输视图连接状态
+        self.p2p_transfer_view.set_connected(True, client)
 
     def _update_connection_status(self, connected: bool, client=None):
         """更新连接状态和UI启用状态"""
